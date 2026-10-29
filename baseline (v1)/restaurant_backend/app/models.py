@@ -14,6 +14,13 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def as_utc(value: datetime) -> datetime:
+    """SQLite hands back naive datetimes; they are always UTC in this app."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
 class UserRole(str, enum.Enum):
     customer = "customer"
     staff = "staff"
@@ -60,6 +67,36 @@ class MenuItem(Base):
     available: Mapped[bool] = mapped_column(Boolean, default=True)
 
     order_items: Mapped[list["OrderItem"]] = relationship(back_populates="menu_item")
+    # Deleting a menu item also removes it from any customer's cart
+    cart_items: Mapped[list["CartItem"]] = relationship(
+        back_populates="menu_item", cascade="all"
+    )
+
+
+class CartItem(Base):
+    """One line in a customer's shopping cart."""
+
+    __tablename__ = "cart_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    menu_item_id: Mapped[int] = mapped_column(ForeignKey("menu_items.id"), index=True)
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    customization_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    menu_item: Mapped["MenuItem"] = relationship(back_populates="cart_items")
+
+
+class Coupon(Base):
+    __tablename__ = "coupons"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(50), unique=True, index=True)  # stored UPPERCASE
+    percent_off: Mapped[int] = mapped_column(Integer)  # 1-100
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    max_uses: Mapped[int | None] = mapped_column(Integer, nullable=True)  # null = unlimited
+    times_used: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Order(Base):
@@ -70,12 +107,15 @@ class Order(Base):
     status: Mapped[OrderStatus] = mapped_column(
         Enum(OrderStatus), default=OrderStatus.pending
     )
+    subtotal: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
+    discount_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
+    coupon_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
     total_price: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     user: Mapped["User"] = relationship(back_populates="orders")
     items: Mapped[list["OrderItem"]] = relationship(
-        back_populates="order", cascade="all, delete-orphan"
+        back_populates="order", cascade="all, delete-orphan", order_by="OrderItem.id"
     )
 
 
@@ -85,6 +125,10 @@ class OrderItem(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True)
     menu_item_id: Mapped[int] = mapped_column(ForeignKey("menu_items.id"))
+    # Name and price are copied at order time, so later menu edits
+    # never change what a past order says.
+    item_name: Mapped[str] = mapped_column(String(150))
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     quantity: Mapped[int] = mapped_column(Integer, default=1)
     customization_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 

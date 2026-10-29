@@ -1,16 +1,27 @@
+from datetime import datetime
 from decimal import Decimal
+from typing import Annotated
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     EmailStr,
     Field,
-    field_serializer,
+    PlainSerializer,
+    computed_field,
     field_validator,
     model_validator,
 )
 
-from .models import MenuCategory, UserRole
+from . import config
+from .models import MenuCategory, OrderStatus, UserRole, as_utc
+
+# Money is kept as Decimal inside the app but sent to the frontend as a plain
+# JSON number (e.g. 9.5). Datetimes are always sent as UTC with a "+00:00" suffix.
+Money = Annotated[Decimal, PlainSerializer(lambda v: float(v), return_type=float)]
+UTCDateTime = Annotated[
+    datetime, PlainSerializer(lambda v: as_utc(v).isoformat(), return_type=str)
+]
 
 
 # ---------- auth / users ----------
@@ -113,11 +124,163 @@ class MenuItemOut(BaseModel):
     name: str
     description: str | None
     category: MenuCategory
-    price: Decimal
+    price: Money
     image: str | None  # e.g. "/uploads/menu/3-ab12....jpg"; null if no picture
     available: bool
 
-    @field_serializer("price")
-    def serialize_price(self, v: Decimal) -> float:
-        # Send prices to the frontend as plain JSON numbers (e.g. 9.5)
-        return float(v)
+
+# ---------- cart ----------
+def _clean_notes(v: str | None) -> str | None:
+    if v is None:
+        return None
+    v = v.strip()
+    return v or None  # blank notes are stored as "no notes"
+
+
+class CartItemCreate(BaseModel):
+    menu_item_id: int
+    quantity: int = Field(default=1, ge=1, le=config.MAX_ITEM_QUANTITY)
+    customization_notes: str | None = Field(default=None, max_length=500)
+
+    _clean_notes = field_validator("customization_notes")(_clean_notes)
+
+
+class CartItemUpdate(BaseModel):
+    """Send only what you want to change. customization_notes: null (or "") clears them."""
+
+    quantity: int | None = Field(default=None, ge=1, le=config.MAX_ITEM_QUANTITY)
+    customization_notes: str | None = Field(default=None, max_length=500)
+
+    _clean_notes = field_validator("customization_notes")(_clean_notes)
+
+    @model_validator(mode="after")
+    def quantity_cannot_be_null(self):
+        if "quantity" in self.model_fields_set and self.quantity is None:
+            raise ValueError("quantity cannot be null")
+        return self
+
+
+class CartMenuItemOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    category: MenuCategory
+    price: Money
+    image: str | None
+    available: bool
+
+
+class CartItemOut(BaseModel):
+    id: int  # the cart line id: use it to change or remove the line
+    menu_item: CartMenuItemOut
+    quantity: int
+    customization_notes: str | None
+    unit_price: Money
+    line_total: Money
+
+
+class CartOut(BaseModel):
+    items: list[CartItemOut]
+    item_count: int  # total quantity of everything in the cart
+    subtotal: Money
+    coupon_code: str | None  # set only when a valid coupon was applied
+    discount_amount: Money
+    total: Money
+
+
+# ---------- coupons ----------
+def _coupon_expiry_to_utc(v: datetime | None) -> datetime | None:
+    return as_utc(v) if v is not None else None  # naive values are taken as UTC
+
+
+class CouponCreate(BaseModel):
+    code: str = Field(min_length=3, max_length=50, pattern=r"^[A-Za-z0-9_-]+$")
+    percent_off: int = Field(ge=1, le=100)
+    active: bool = True
+    expires_at: datetime | None = None
+    max_uses: int | None = Field(default=None, ge=1)
+
+    _to_utc = field_validator("expires_at")(_coupon_expiry_to_utc)
+
+    @field_validator("code")
+    @classmethod
+    def uppercase_code(cls, v: str) -> str:
+        return v.upper()
+
+
+class CouponUpdate(BaseModel):
+    """Send only what you want to change. expires_at / max_uses: null removes the limit."""
+
+    percent_off: int | None = Field(default=None, ge=1, le=100)
+    active: bool | None = None
+    expires_at: datetime | None = None
+    max_uses: int | None = Field(default=None, ge=1)
+
+    _to_utc = field_validator("expires_at")(_coupon_expiry_to_utc)
+
+    @model_validator(mode="after")
+    def reject_null_for_required_fields(self):
+        for field in ("percent_off", "active"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null")
+        return self
+
+
+class CouponOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    percent_off: int
+    active: bool
+    expires_at: UTCDateTime | None
+    max_uses: int | None
+    times_used: int
+
+
+# ---------- orders ----------
+class PlaceOrderRequest(BaseModel):
+    coupon_code: str | None = Field(default=None, max_length=50)
+
+    @field_validator("coupon_code")
+    @classmethod
+    def blank_means_no_coupon(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        return v or None
+
+
+class OrderItemOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    menu_item_id: int
+    item_name: str
+    quantity: int
+    customization_notes: str | None
+    unit_price: Money
+
+    @computed_field
+    @property
+    def line_total(self) -> float:
+        return float(self.unit_price * self.quantity)
+
+
+class OrderOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: OrderStatus
+    subtotal: Money
+    coupon_code: str | None
+    discount_amount: Money
+    total_price: Money
+    created_at: UTCDateTime
+    items: list[OrderItemOut]
+
+
+class OrderStatusOut(BaseModel):
+    order_id: int
+    status: OrderStatus

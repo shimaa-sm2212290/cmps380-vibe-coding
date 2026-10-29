@@ -27,3 +27,6 @@ CORS_ORIGINS = [
 # Where uploaded menu pictures are stored (served at /uploads/...)
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", BASE_DIR / "uploads"))
 MAX_IMAGE_BYTES = int(os.getenv("MAX_IMAGE_BYTES", str(5 * 1024 * 1024)))  # 5 MB
+
+# Most of one item a customer can put on a single cart line
+MAX_ITEM_QUANTITY = 99
