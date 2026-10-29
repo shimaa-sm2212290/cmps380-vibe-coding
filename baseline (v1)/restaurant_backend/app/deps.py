@@ -3,7 +3,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from .database import get_db
-from .models import User
+from .models import User, UserRole
 from .security import decode_token
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -34,3 +34,20 @@ def get_current_user(
     if user is None:
         raise unauthorized
     return user
+
+
+def require_roles(*roles: UserRole):
+    """Dependency factory: only allow users whose role is in `roles`."""
+
+    def checker(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.role not in roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to do this",
+            )
+        return current_user
+
+    return checker
+
+
+require_admin = require_roles(UserRole.admin)

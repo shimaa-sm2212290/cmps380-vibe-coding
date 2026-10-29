@@ -1,4 +1,7 @@
 import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 # IMPORTANT: set a real secret in production, e.g. generate one with:
 #   python -c "import secrets; print(secrets.token_urlsafe(48))"
@@ -20,3 +23,7 @@ CORS_ORIGINS = [
     ).split(",")
     if o.strip()
 ]
+
+# Where uploaded menu pictures are stored (served at /uploads/...)
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", BASE_DIR / "uploads"))
+MAX_IMAGE_BYTES = int(os.getenv("MAX_IMAGE_BYTES", str(5 * 1024 * 1024)))  # 5 MB
