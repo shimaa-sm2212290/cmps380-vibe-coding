@@ -1,0 +1,22 @@
+import os
+
+# IMPORTANT: set a real secret in production, e.g. generate one with:
+#   python -c "import secrets; print(secrets.token_urlsafe(48))"
+DEFAULT_SECRET_KEY = "dev-only-secret-change-me-please-use-a-real-one"
+SECRET_KEY = os.getenv("SECRET_KEY", DEFAULT_SECRET_KEY)
+ALGORITHM = "HS256"
+
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+RESET_TOKEN_EXPIRE_MINUTES = int(os.getenv("RESET_TOKEN_EXPIRE_MINUTES", "30"))
+
+# Base URL of your frontend; used to build the password reset link
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
+
+# Origins allowed to call the API from a browser (comma separated)
+CORS_ORIGINS = [
+    o.strip()
+    for o in os.getenv(
+        "CORS_ORIGINS", "http://localhost:3000,http://localhost:5173"
+    ).split(",")
+    if o.strip()
+]
