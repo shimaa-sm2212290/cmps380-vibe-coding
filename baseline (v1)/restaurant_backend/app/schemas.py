@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel,
@@ -284,3 +284,22 @@ class OrderOut(BaseModel):
 class OrderStatusOut(BaseModel):
     order_id: int
     status: OrderStatus
+
+
+# ---------- staff ----------
+class OrderCustomerOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+
+
+class StaffOrderOut(OrderOut):
+    """An order as staff see it: the normal order plus who placed it."""
+
+    customer: OrderCustomerOut = Field(validation_alias="user")
+
+
+class OrderStatusUpdate(BaseModel):
+    # "cancelled" is deliberately not allowed here
+    status: Literal["pending", "preparing", "ready", "completed"]

@@ -51,3 +51,5 @@ def require_roles(*roles: UserRole):
 
 
 require_admin = require_roles(UserRole.admin)
+# Admins can do everything staff can
+require_staff = require_roles(UserRole.staff, UserRole.admin)
