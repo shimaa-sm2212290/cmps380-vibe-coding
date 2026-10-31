@@ -344,3 +344,68 @@ class SalesStatsOut(BaseModel):
     total_orders: int
     total_revenue: Money
     days: list[DailySalesOut]  # every day in the range, with zeros for quiet days
+
+
+# ---------- reviews ----------
+def _public_name(full_name: str) -> str:
+    """'Ann Lee-Jones' -> 'Ann L.' so reviews don't expose customers' full names."""
+    parts = full_name.split()
+    if len(parts) < 2:
+        return full_name.strip()
+    return f"{parts[0]} {parts[-1][0].upper()}."
+
+
+class ReviewerOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+
+    _shorten = field_validator("name")(_public_name)
+
+
+class ReviewCreate(BaseModel):
+    rating: int = Field(ge=1, le=5, description="Stars, 1 to 5")
+    comment: str | None = Field(default=None, max_length=1000)
+
+    _strip_comment = field_validator("comment")(_clean_notes)
+
+
+class ReviewUpdate(BaseModel):
+    """Send only what you want to change. comment: null (or "") removes the comment."""
+
+    rating: int | None = Field(default=None, ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=1000)
+
+    _strip_comment = field_validator("comment")(_clean_notes)
+
+    @model_validator(mode="after")
+    def rating_cannot_be_null(self):
+        if "rating" in self.model_fields_set and self.rating is None:
+            raise ValueError("rating cannot be null")
+        return self
+
+
+class ReviewOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    menu_item_id: int
+    rating: int
+    comment: str | None
+    created_at: UTCDateTime
+    updated_at: UTCDateTime | None  # set only if the review was edited
+    reviewer: ReviewerOut = Field(validation_alias="user")
+
+
+class MenuItemListOut(MenuItemOut):
+    """Menu item with its rating summary (used in the menu list)."""
+
+    average_rating: float | None  # null when there are no reviews yet
+    review_count: int
+
+
+class MenuItemDetailOut(MenuItemListOut):
+    """Menu item details: the rating summary plus the newest reviews."""
+
+    reviews: list[ReviewOut]

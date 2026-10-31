@@ -3,7 +3,8 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import (
-    Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text, true,
+    Boolean, CheckConstraint, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text,
+    UniqueConstraint, true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -75,6 +76,31 @@ class MenuItem(Base):
     cart_items: Mapped[list["CartItem"]] = relationship(
         back_populates="menu_item", cascade="all"
     )
+    # Deleting a menu item also deletes its reviews
+    reviews: Mapped[list["Review"]] = relationship(
+        back_populates="menu_item", cascade="all"
+    )
+
+
+class Review(Base):
+    """A customer's star rating (1-5) and optional comment on a menu item."""
+
+    __tablename__ = "reviews"
+    __table_args__ = (
+        UniqueConstraint("user_id", "menu_item_id", name="uq_review_user_item"),
+        CheckConstraint("rating >= 1 AND rating <= 5", name="ck_review_rating"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    menu_item_id: Mapped[int] = mapped_column(ForeignKey("menu_items.id"), index=True)
+    rating: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    user: Mapped["User"] = relationship()
+    menu_item: Mapped["MenuItem"] = relationship(back_populates="reviews")
 
 
 class CartItem(Base):

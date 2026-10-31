@@ -2,14 +2,21 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, joinedload
 
 from .. import config
 from ..database import get_db
 from ..deps import require_admin
-from ..models import MenuCategory, MenuItem, OrderItem, User
-from ..schemas import MenuItemCreate, MenuItemOut, MenuItemUpdate
+from ..models import MenuCategory, MenuItem, OrderItem, Review, User
+from ..schemas import (
+    MenuItemCreate,
+    MenuItemDetailOut,
+    MenuItemListOut,
+    MenuItemOut,
+    MenuItemUpdate,
+    ReviewOut,
+)
 
 router = APIRouter(prefix="/menu", tags=["menu"])
 
@@ -43,7 +50,11 @@ def _delete_image_file(image_url: str | None) -> None:
 
 
 # ---------- public endpoints ----------
-@router.get("", response_model=list[MenuItemOut])
+def _round_rating(average) -> float | None:
+    return round(float(average), 2) if average is not None else None
+
+
+@router.get("", response_model=list[MenuItemListOut])
 def list_menu_items(
     category: MenuCategory | None = Query(default=None, description="food or drink"),
     search: str | None = Query(default=None, max_length=100, description="Search in item name"),
@@ -52,7 +63,19 @@ def list_menu_items(
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
-    stmt = select(MenuItem)
+    # Average rating and number of reviews per item, joined onto the menu
+    ratings = (
+        select(
+            Review.menu_item_id.label("item_id"),
+            func.avg(Review.rating).label("avg_rating"),
+            func.count(Review.id).label("review_count"),
+        )
+        .group_by(Review.menu_item_id)
+        .subquery()
+    )
+    stmt = select(MenuItem, ratings.c.avg_rating, ratings.c.review_count).outerjoin(
+        ratings, ratings.c.item_id == MenuItem.id
+    )
 
     if category is not None:
         stmt = stmt.where(MenuItem.category == category)
@@ -69,12 +92,55 @@ def list_menu_items(
         stmt = stmt.where(MenuItem.name.ilike(f"%{term}%", escape="\\"))
 
     stmt = stmt.order_by(MenuItem.category, MenuItem.name).limit(limit).offset(offset)
-    return db.scalars(stmt).all()
+    return [
+        MenuItemListOut(
+            id=item.id,
+            name=item.name,
+            description=item.description,
+            category=item.category,
+            price=item.price,
+            image=item.image,
+            available=item.available,
+            average_rating=_round_rating(average),
+            review_count=count or 0,
+        )
+        for item, average, count in db.execute(stmt).all()
+    ]
 
 
-@router.get("/{item_id}", response_model=MenuItemOut)
+@router.get("/{item_id}", response_model=MenuItemDetailOut)
 def get_menu_item(item_id: int, db: Session = Depends(get_db)):
-    return _get_item_or_404(db, item_id)
+    """Item details with its rating summary and the newest reviews.
+
+    All reviews (paged) are available at GET /menu/{item_id}/reviews.
+    """
+    item = _get_item_or_404(db, item_id)
+
+    average, count = db.execute(
+        select(func.avg(Review.rating), func.count(Review.id)).where(
+            Review.menu_item_id == item.id
+        )
+    ).one()
+    newest_reviews = db.scalars(
+        select(Review)
+        .where(Review.menu_item_id == item.id)
+        .options(joinedload(Review.user))
+        .order_by(Review.created_at.desc(), Review.id.desc())
+        .limit(config.DETAIL_REVIEW_LIMIT)
+    ).all()
+
+    return MenuItemDetailOut(
+        id=item.id,
+        name=item.name,
+        description=item.description,
+        category=item.category,
+        price=item.price,
+        image=item.image,
+        available=item.available,
+        average_rating=_round_rating(average),
+        review_count=count,
+        reviews=[ReviewOut.model_validate(r) for r in newest_reviews],
+    )
 
 
 # ---------- admin endpoints ----------

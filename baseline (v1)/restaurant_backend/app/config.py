@@ -30,3 +30,12 @@ MAX_IMAGE_BYTES = int(os.getenv("MAX_IMAGE_BYTES", str(5 * 1024 * 1024)))  # 5 M
 
 # Most of one item a customer can put on a single cart line
 MAX_ITEM_QUANTITY = 99
+
+# Customers may only review items they have received in a COMPLETED order.
+# Set the environment variable REVIEWS_REQUIRE_PURCHASE=false to let any
+# logged-in user review any menu item.
+REVIEWS_REQUIRE_PURCHASE = os.getenv("REVIEWS_REQUIRE_PURCHASE", "true").strip().lower() in (
+    "1", "true", "yes", "on",
+)
+# How many (newest) reviews are included when an item's details are requested
+DETAIL_REVIEW_LIMIT = 10

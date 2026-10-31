@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import config, models  # noqa: F401  (ensures models are registered)
 from app.database import Base, engine
-from app.routers import admin, auth, cart, coupons, menu, orders, staff, users
+from app.routers import admin, auth, cart, coupons, menu, orders, reviews, staff, users
 
 
 @asynccontextmanager
@@ -19,7 +19,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Restaurant Ordering API", version="0.6.0", lifespan=lifespan)
+app = FastAPI(title="Restaurant Ordering API", version="0.7.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -32,6 +32,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(menu.router)
+app.include_router(reviews.router)
 app.include_router(cart.router)
 app.include_router(orders.router)
 app.include_router(coupons.router)

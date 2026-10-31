@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..database import get_db
 from ..deps import require_admin
-from ..models import CartItem, Order, OrderStatus, User, UserRole
+from ..models import CartItem, Order, OrderStatus, Review, User, UserRole
 from ..pricing import CENT
 from ..schemas import (
     AdminUserOut,
@@ -154,6 +154,7 @@ def delete_user(
         )
 
     db.execute(delete(CartItem).where(CartItem.user_id == user.id))
+    db.execute(delete(Review).where(Review.user_id == user.id))
     db.delete(user)
     db.commit()
 
