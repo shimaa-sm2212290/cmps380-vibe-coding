@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import config, models  # noqa: F401  (ensures models are registered)
 from app.database import Base, engine
-from app.routers import auth, cart, coupons, menu, orders, staff, users
+from app.routers import admin, auth, cart, coupons, menu, orders, staff, users
 
 
 @asynccontextmanager
@@ -19,7 +19,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Restaurant Ordering API", version="0.5.0", lifespan=lifespan)
+app = FastAPI(title="Restaurant Ordering API", version="0.6.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -36,6 +36,7 @@ app.include_router(cart.router)
 app.include_router(orders.router)
 app.include_router(coupons.router)
 app.include_router(staff.router)
+app.include_router(admin.router)
 
 # Serve uploaded menu pictures at /uploads/menu/<file>
 (config.UPLOAD_DIR / "menu").mkdir(parents=True, exist_ok=True)

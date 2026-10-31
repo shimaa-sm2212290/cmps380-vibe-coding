@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import (
-    Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text,
+    Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text, true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -50,6 +50,10 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[UserRole] = mapped_column(
         Enum(UserRole), default=UserRole.customer, nullable=False
+    )
+    # Disabled accounts can't log in and their existing tokens stop working
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=true(), nullable=False
     )
 
     orders: Mapped[list["Order"]] = relationship(back_populates="user")

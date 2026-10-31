@@ -1,13 +1,16 @@
-"""Upgrade an existing restaurant.db to the cart / orders version.
+"""Upgrade an existing restaurant.db to the latest version of the code.
 
 Run this ONCE after updating the code if you already have a restaurant.db:
 
     python upgrade_db.py
 
-The orders tables gained new columns. Before this update nothing could create
-orders, so those two tables are empty and can safely be rebuilt. Your users,
-menu items and admin account are not touched. If the script finds existing
-orders it stops without changing anything.
+It is safe to run again at any time; it only changes what is out of date:
+
+* users get an `is_active` column (needed to disable accounts). Existing
+  users stay active; nothing is lost.
+* The orders tables gained new columns in the cart update. If your database
+  still has the old (always empty) orders tables they are rebuilt. If they
+  contain orders in the old format the script stops without changing anything.
 """
 import sys
 
@@ -24,10 +27,18 @@ def main() -> None:
     def columns(table: str) -> set[str]:
         return {c["name"] for c in inspector.get_columns(table)}
 
+    # --- users.is_active (added with the admin update) ---
+    if "users" in tables and "is_active" not in columns("users"):
+        with engine.begin() as conn:
+            conn.execute(
+                text("ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT 1")
+            )
+        print("Added users.is_active (all existing users stay active).")
+
+    # --- orders tables (changed with the cart update) ---
     outdated = ("orders" in tables and "subtotal" not in columns("orders")) or (
         "order_items" in tables and "unit_price" not in columns("order_items")
     )
-
     if outdated:
         with engine.connect() as conn:
             rows = sum(
@@ -44,7 +55,7 @@ def main() -> None:
         models.Order.__table__.drop(engine, checkfirst=True)
         print("Rebuilt the (empty) orders tables with the new columns.")
 
-    Base.metadata.create_all(bind=engine)  # also creates cart_items and coupons
+    Base.metadata.create_all(bind=engine)  # also creates any missing tables
     print("Database is up to date.")
 
 

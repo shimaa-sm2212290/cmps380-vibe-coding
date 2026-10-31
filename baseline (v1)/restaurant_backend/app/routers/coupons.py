@@ -39,6 +39,18 @@ def list_coupons(
     return db.scalars(select(Coupon).order_by(Coupon.id.desc())).all()
 
 
+@router.get("/{coupon_id}", response_model=CouponOut)
+def get_coupon(
+    coupon_id: int,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+):
+    coupon = db.get(Coupon, coupon_id)
+    if coupon is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Coupon not found")
+    return coupon
+
+
 @router.patch("/{coupon_id}", response_model=CouponOut)
 def update_coupon(
     coupon_id: int,
@@ -55,3 +67,17 @@ def update_coupon(
     db.commit()
     db.refresh(coupon)
     return coupon
+
+
+@router.delete("/{coupon_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_coupon(
+    coupon_id: int,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+):
+    """Orders keep the code they were placed with, so deleting is safe."""
+    coupon = db.get(Coupon, coupon_id)
+    if coupon is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Coupon not found")
+    db.delete(coupon)
+    db.commit()

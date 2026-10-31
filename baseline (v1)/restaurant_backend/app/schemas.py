@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -303,3 +303,44 @@ class StaffOrderOut(OrderOut):
 class OrderStatusUpdate(BaseModel):
     # "cancelled" is deliberately not allowed here
     status: Literal["pending", "preparing", "ready", "completed"]
+
+
+# ---------- admin ----------
+class AdminUserOut(UserOut):
+    is_active: bool
+
+
+class AdminUserUpdate(BaseModel):
+    """Send only what you want to change. Use is_active=false to disable an account."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    email: EmailStr | None = None
+    is_active: bool | None = None
+
+    _strip_name = field_validator("name")(_strip_required_text)
+
+    @model_validator(mode="after")
+    def reject_nulls(self):
+        for field in ("name", "email", "is_active"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null")
+        return self
+
+
+class RoleUpdate(BaseModel):
+    role: UserRole
+
+
+class DailySalesOut(BaseModel):
+    day: date
+    orders: int
+    revenue: Money
+
+
+class SalesStatsOut(BaseModel):
+    date_from: date
+    date_to: date
+    utc_offset_minutes: int
+    total_orders: int
+    total_revenue: Money
+    days: list[DailySalesOut]  # every day in the range, with zeros for quiet days

@@ -61,13 +61,15 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
             "Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if not user.is_active:  # checked after the password, so it can't reveal accounts
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account has been disabled")
     return TokenResponse(access_token=create_access_token(user.id), user=user)
 
 
 @router.post("/forgot-password", response_model=MessageResponse)
 def forgot_password(data: ForgotPasswordRequest, db: Session = Depends(get_db)):
     user = _get_user_by_email(db, data.email)
-    if user is not None:
+    if user is not None and user.is_active:
         token = create_reset_token(user)
         link = f"{config.FRONTEND_URL}/reset-password?token={token}"
         # No real email yet: print the link to the server console instead.
@@ -95,7 +97,7 @@ def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
         user = db.get(User, int(payload["sub"]))
     except (KeyError, ValueError):
         raise invalid
-    if user is None or not reset_token_matches_user(payload, user):
+    if user is None or not user.is_active or not reset_token_matches_user(payload, user):
         raise invalid
 
     user.password_hash = hash_password(data.new_password)
