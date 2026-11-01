@@ -36,7 +36,7 @@ Send the token as `Authorization: Bearer <token>`. List endpoints that take `lim
 | DELETE | `/menu/{item_id}` | path: `item_id`. Refused with 409 if the item is in past orders | Admin |
 | POST | `/menu/{item_id}/image` | multipart form field `file` (JPEG, PNG or WebP, max 5 MB) | Admin |
 | DELETE | `/menu/{item_id}/image` | path: `item_id` | Admin |
-| GET | `/uploads/menu/{filename}` | static picture file, the path returned in an item's `image` field | Anyone |
+| GET | `/uploads/menu/{filename}` | static picture file (the item's `image` path; `image_url` is the full address) | Anyone |
 
 ## Reviews
 
@@ -105,6 +105,8 @@ Send the token as `Authorization: Bearer <token>`. List endpoints that take `lim
 
 ## Rules that apply across the API
 
+- **Pictures:** menu items (in the list, details, admin responses and the cart) contain `image` (a path) and `image_url` (the full address to use in `<img src>`, `null` without a picture).
+- **Browser access (CORS):** frontends on other ports are allowed; see section 7 of the README.
 - **Admin self-protection:** an admin can't disable, delete or change the role of their own account (400).
 - **Own-data endpoints:** for other people's carts, orders and cart lines, the API returns `404` rather than `403`, so IDs can't be probed.
 - **Disabled accounts:** they get `401` on every logged-in endpoint, and login returns `403`.

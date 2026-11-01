@@ -120,8 +120,10 @@ The full list with parameters and request bodies is in [API.md](API.md). Summary
 | `SECRET_KEY`                 | development key (warns)    | Signs login tokens. Set your own before deploying.       |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`| 60                         | Login token lifetime                                      |
 | `RESET_TOKEN_EXPIRE_MINUTES` | 30                         | Password reset link lifetime                              |
-| `FRONTEND_URL`               | http://localhost:3000      | Base URL used in the printed reset link                   |
-| `CORS_ORIGINS`               | localhost:3000, :5173      | Browser origins allowed to call the API (comma separated) |
+| `FRONTEND_URL`               | http://localhost:3000      | Frontend address used in the printed password-reset link  |
+| `CORS_ORIGINS`               | localhost / 127.0.0.1 on ports 3000, 5173, 5500 | Frontend addresses allowed to call the API (comma separated). Add `null` for pages opened from disk (file://) |
+| `CORS_ALLOW_LOCALHOST`       | true                       | Also allow any port on localhost / 127.0.0.1 (turn off in production) |
+| `PUBLIC_BASE_URL`            | address of the request     | Public address of the API, used in `image_url` (set it in production) |
 | `UPLOAD_DIR`                 | `./uploads`                | Where menu pictures are stored                            |
 | `REVIEWS_REQUIRE_PURCHASE`   | true                       | Only customers with a completed order can review an item  |
 
@@ -135,3 +137,19 @@ python create_admin.py --email someone@example.com --role staff               # 
 
 Public registration always creates customers. Passwords for the demo accounts are fixed,
 so do not use `seed.py` on a database you deploy.
+
+## 7. Connecting a frontend on another port
+
+The API allows browser calls from a separate frontend (for example http://localhost:3000 or
+http://127.0.0.1:5500). `localhost` and `127.0.0.1` count as different origins, so use the one you
+really type in the browser; both are allowed by default, on any port while developing.
+
+- Send the login token as the header `Authorization: Bearer <token>`.
+- Menu pictures: every menu item has `image` (a path such as `/uploads/menu/3-ab12.png`) and
+  `image_url` (the full address). Use `image_url` directly: `<img src="${item.image_url}">`.
+  `image_url` is `null` when the item has no picture.
+- Pictures are never changed after upload (a replacement gets a new file name), so browsers cache them.
+- Opening the frontend by double-clicking an .html file (file:///...) needs `CORS_ORIGINS=null`; serving it
+  with a small web server (for example the VS Code "Live Server" extension, port 5500) is better.
+- Set `FRONTEND_URL` to your frontend's address so password-reset links point to it:
+  PowerShell `$env:FRONTEND_URL = "http://127.0.0.1:5500"`.

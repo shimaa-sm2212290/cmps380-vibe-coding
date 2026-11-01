@@ -15,14 +15,31 @@ RESET_TOKEN_EXPIRE_MINUTES = int(os.getenv("RESET_TOKEN_EXPIRE_MINUTES", "30"))
 # Base URL of your frontend; used to build the password reset link
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 
-# Origins allowed to call the API from a browser (comma separated)
+# Browser origins (address of the frontend page: scheme + host + port) that may call
+# this API, comma separated. localhost and 127.0.0.1 are DIFFERENT origins, so list the
+# one you really type in the browser. Use "null" to allow pages opened straight from
+# disk (file:///...), which browsers send as the origin "null".
 CORS_ORIGINS = [
     o.strip()
     for o in os.getenv(
-        "CORS_ORIGINS", "http://localhost:3000,http://localhost:5173"
+        "CORS_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000,"
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:5500,http://127.0.0.1:5500",
     ).split(",")
     if o.strip()
 ]
+# While developing, also accept ANY port on localhost / 127.0.0.1 / [::1]
+# (e.g. http://127.0.0.1:8081). Set CORS_ALLOW_LOCALHOST=false in production.
+CORS_ALLOW_LOCALHOST = os.getenv("CORS_ALLOW_LOCALHOST", "true").strip().lower() in (
+    "1", "true", "yes", "on",
+)
+LOCALHOST_ORIGIN_REGEX = r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$"
+
+# Public address of this API, used to build full picture URLs (image_url).
+# Leave empty to use the address the request came in on (fine for development).
+# Behind a proxy or in production set it, e.g. PUBLIC_BASE_URL=https://api.example.com
+PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
 
 # Where uploaded menu pictures are stored (served at /uploads/...)
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", BASE_DIR / "uploads"))

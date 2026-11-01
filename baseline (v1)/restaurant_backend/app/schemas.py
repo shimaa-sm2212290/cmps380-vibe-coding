@@ -15,6 +15,7 @@ from pydantic import (
 
 from . import config
 from .models import MenuCategory, OrderStatus, UserRole, as_utc
+from .urls import absolute_url
 
 # Money is kept as Decimal inside the app but sent to the frontend as a plain
 # JSON number (e.g. 9.5). Datetimes are always sent as UTC with a "+00:00" suffix.
@@ -125,8 +126,14 @@ class MenuItemOut(BaseModel):
     description: str | None
     category: MenuCategory
     price: Money
-    image: str | None  # e.g. "/uploads/menu/3-ab12....jpg"; null if no picture
+    image: str | None  # path on the API, e.g. "/uploads/menu/3-ab12....jpg"; null if no picture
     available: bool
+
+    @computed_field
+    @property
+    def image_url(self) -> str | None:
+        """Full address of the picture: use it directly as <img src="...">."""
+        return absolute_url(self.image)
 
 
 # ---------- cart ----------
@@ -169,6 +176,11 @@ class CartMenuItemOut(BaseModel):
     price: Money
     image: str | None
     available: bool
+
+    @computed_field
+    @property
+    def image_url(self) -> str | None:
+        return absolute_url(self.image)
 
 
 class CartItemOut(BaseModel):

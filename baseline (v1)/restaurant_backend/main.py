@@ -3,10 +3,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.requests import Request
 
 from app import config, models  # noqa: F401  (ensures models are registered)
 from app.database import Base, engine
 from app.routers import admin, auth, cart, coupons, menu, orders, reviews, staff, users
+from app.urls import set_request_base_url
 
 
 @asynccontextmanager
@@ -19,14 +21,43 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Restaurant Ordering API", version="0.7.0", lifespan=lifespan)
+class RequestBaseUrlMiddleware:
+    """Remembers the address the API was reached on, so responses can contain
+    full picture URLs (see app/urls.py)."""
 
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            set_request_base_url(str(Request(scope).base_url))
+        await self.app(scope, receive, send)
+
+
+class PictureFiles(StaticFiles):
+    """Serves uploaded pictures. Every upload gets a brand-new file name, so a file
+    never changes and browsers may keep it for a long time."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
+app = FastAPI(title="Restaurant Ordering API", version="0.8.0", lifespan=lifespan)
+
+app.add_middleware(RequestBaseUrlMiddleware)
+# Added last = outermost, so it also answers browsers' "preflight" (OPTIONS) requests
+# and adds the CORS headers to every response, including errors and picture files.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,
+    allow_origin_regex=config.LOCALHOST_ORIGIN_REGEX if config.CORS_ALLOW_LOCALHOST else None,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    max_age=600,  # browsers may cache the preflight answer for 10 minutes
 )
 
 app.include_router(auth.router)
@@ -41,7 +72,7 @@ app.include_router(admin.router)
 
 # Serve uploaded menu pictures at /uploads/menu/<file>
 (config.UPLOAD_DIR / "menu").mkdir(parents=True, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=config.UPLOAD_DIR), name="uploads")
+app.mount("/uploads", PictureFiles(directory=config.UPLOAD_DIR), name="uploads")
 
 
 @app.get("/")
