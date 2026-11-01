@@ -97,6 +97,8 @@ curl.exe -s "$B/orders/$OID/status" -H "Authorization: Bearer $TOKEN"
 
 ## 4. Endpoints
 
+The full list with parameters and request bodies is in [API.md](API.md). Summary:
+
 | Area      | Endpoints                                                                                   | Who                    |
 |-----------|---------------------------------------------------------------------------------------------|------------------------|
 | Auth      | `POST /auth/register`, `/auth/login`, `/auth/forgot-password`, `/auth/reset-password`        | anyone                 |
