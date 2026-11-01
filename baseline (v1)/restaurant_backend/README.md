@@ -33,6 +33,9 @@ uvicorn main:app --reload
 Then open http://127.0.0.1:8000/docs for the interactive API page.
 Next time you only need to activate the venv and run `uvicorn main:app --reload`.
 
+If port 8000 is already used by another program (see Troubleshooting below), start the server with
+`uvicorn main:app --reload --port 8001` and use `8001` instead of `8000` in every address in this file.
+
 If you already have a `restaurant.db` from an older version, run `python upgrade_db.py` first.
 To start over completely: stop the server, delete `restaurant.db` and `uploads/`, run `python seed.py`.
 
@@ -153,3 +156,33 @@ really type in the browser; both are allowed by default, on any port while devel
   with a small web server (for example the VS Code "Live Server" extension, port 5500) is better.
 - Set `FRONTEND_URL` to your frontend's address so password-reset links point to it:
   PowerShell `$env:FRONTEND_URL = "http://127.0.0.1:5500"`.
+
+## 8. Troubleshooting
+
+| Problem | Cause and fix |
+|---|---|
+| `uvicorn` is not recognized | The virtual environment is not active. Run `.\venv\Scripts\Activate.ps1` (you should see `(venv)` at the start of the prompt), or use `python -m uvicorn main:app --reload`. |
+| "running scripts is disabled on this system" | Run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`, then activate the venv again. |
+| `ModuleNotFoundError: No module named 'app'` | You are not in the project folder. Open the `restaurant_backend` folder (the one with `main.py`) in VS Code or `cd` into it. |
+| `ModuleNotFoundError` for fastapi, sqlalchemy, ... | Packages are not installed in the active venv: `pip install -r requirements.txt`. |
+| The browser keeps loading and the terminal shows no `GET ...` lines | An old server process still holds port 8000 (Windows allows two programs on one port). Start on another port with `--port 8001`, or stop the old one: `netstat -ano \| findstr :8000`, then `taskkill /PID <number> /F` for each listening PID. Restarting VS Code also helps. |
+| "Address already in use" | Same cause: use another port, or close the terminal that runs the old server. |
+| `401` on a request | The token is missing or expired (60 minutes). Log in again and use the new token. |
+| `409` when registering | That email is already registered. |
+| `403` on a review | By default the customer needs a completed order containing the item. |
+| `sqlite3.OperationalError: no such column` | `restaurant.db` is from an older version. Run `python upgrade_db.py`, or delete `restaurant.db` and run `python seed.py`. |
+| The browser blocks the frontend's requests (CORS error) | Open the frontend through a web server (VS Code Live Server, port 5500) and use the same host name in the API address, see section 7. |
+| Warning "using the default SECRET_KEY" | Only a reminder. Set `SECRET_KEY` (section 1) before deploying. |
+
+## 9. Sharing the project with others
+
+Send the project folder as a ZIP, or push it to GitHub. **Do not include** these (the `.gitignore`
+in this folder already excludes them for Git):
+
+- `venv/` (every person creates their own, step 1 above)
+- `restaurant.db` (created by `python seed.py`)
+- `uploads/` (uploaded menu pictures)
+- `__pycache__/` folders
+
+Everyone else only needs to follow section 1 in order: create the venv, install the requirements,
+run `python seed.py`, start the server, and open `/docs`.
