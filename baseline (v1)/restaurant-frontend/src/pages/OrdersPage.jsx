@@ -1,3 +1,5 @@
+import ErrorMessage from "../components/ErrorMessage";
+import Spinner from "../components/Spinner";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { getErrorMessage } from "../api/client";
@@ -15,6 +17,7 @@ export default function OrdersPage() {
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
+  const [reload, setReload] = useState(0); // bump to try again
 
   useEffect(() => {
     const controller = new AbortController();
@@ -28,7 +31,7 @@ export default function OrdersPage() {
         if (!controller.signal.aborted) setError(getErrorMessage(err));
       });
     return () => controller.abort();
-  }, []);
+  }, [reload]);
 
   async function loadMore() {
     setLoadingMore(true);
@@ -50,8 +53,14 @@ export default function OrdersPage() {
     <section>
       <h1>My orders</h1>
 
-      {error && <p className="status status-error">✗ {error}</p>}
-      {!orders && !error && <p className="muted">Loading your orders…</p>}
+      <ErrorMessage
+        message={error}
+        onRetry={() => {
+          setError("");
+          setReload((n) => n + 1);
+        }}
+      />
+      {!orders && !error && <Spinner label="Loading your orders…" />}
 
       {orders && orders.length === 0 && (
         <>

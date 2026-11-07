@@ -1,3 +1,5 @@
+import ErrorMessage from "../components/ErrorMessage";
+import Spinner from "../components/Spinner";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api, { getErrorMessage } from "../api/client";
@@ -9,6 +11,7 @@ export default function CartPage() {
   const navigate = useNavigate();
   const [cart, setCart] = useState(null);
   const [loadError, setLoadError] = useState("");
+  const [reload, setReload] = useState(0); // bump to try again
   const [busy, setBusy] = useState(false); // a cart change is in progress
   const [actionError, setActionError] = useState("");
 
@@ -49,7 +52,7 @@ export default function CartPage() {
         if (!controller.signal.aborted) setLoadError(getErrorMessage(err));
       });
     return () => controller.abort();
-  }, []);
+  }, [reload]);
 
   async function change(request) {
     setBusy(true);
@@ -127,7 +130,13 @@ export default function CartPage() {
     return (
       <section>
         <h1>Your cart</h1>
-        <p className="status status-error">✗ {loadError}</p>
+        <ErrorMessage
+          message={loadError}
+          onRetry={() => {
+            setLoadError("");
+            setReload((n) => n + 1);
+          }}
+        />
       </section>
     );
   }
@@ -135,7 +144,7 @@ export default function CartPage() {
     return (
       <section>
         <h1>Your cart</h1>
-        <p className="muted">Loading your cart…</p>
+        <Spinner label="Loading your cart…" />
       </section>
     );
   }
@@ -215,7 +224,7 @@ export default function CartPage() {
         ))}
       </ul>
 
-      {actionError && <p className="status status-error">✗ {actionError}</p>}
+      {actionError && <p role="alert" className="status status-error">✗ {actionError}</p>}
 
       <form className="coupon-row" onSubmit={applyCoupon}>
         <input
@@ -230,7 +239,7 @@ export default function CartPage() {
           Apply
         </button>
       </form>
-      {couponError && <p className="status status-error">✗ {couponError}</p>}
+      {couponError && <p role="alert" className="status status-error">✗ {couponError}</p>}
       {appliedCoupon && !couponError && (
         <p className="status status-ok">✓ Coupon {appliedCoupon} applied</p>
       )}
@@ -252,7 +261,7 @@ export default function CartPage() {
         </div>
       </dl>
 
-      {orderError && <p className="status status-error">✗ {orderError}</p>}
+      {orderError && <p role="alert" className="status status-error">✗ {orderError}</p>}
 
       <div className="cart-actions">
         <button

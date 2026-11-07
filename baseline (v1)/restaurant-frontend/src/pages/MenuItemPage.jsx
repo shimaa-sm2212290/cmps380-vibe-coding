@@ -1,3 +1,5 @@
+import ErrorMessage from "../components/ErrorMessage";
+import Spinner from "../components/Spinner";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import api, { getErrorMessage } from "../api/client";
@@ -43,8 +45,8 @@ export default function MenuItemPage() {
         <Link to={backTo}>← Back to the menu</Link>
       </p>
 
-      {loading && <p className="muted">Loading…</p>}
-      {error && <p className="status status-error">✗ {error}</p>}
+      {loading && <Spinner label="Loading…" />}
+      <ErrorMessage message={error} onRetry={() => setReloadCount((c) => c + 1)} />
       {notFound && <p className="muted">This menu item does not exist.</p>}
 
       {item && (

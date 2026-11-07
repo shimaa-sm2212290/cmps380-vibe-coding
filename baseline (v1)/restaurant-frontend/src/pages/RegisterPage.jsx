@@ -63,7 +63,7 @@ export default function RegisterPage() {
           />
           <span className="hint">At least 8 characters</span>
         </label>
-        {error && <p className="status status-error">{error}</p>}
+        {error && <p role="alert" className="status status-error">{error}</p>}
         <button className="button" type="submit" disabled={submitting}>
           {submitting ? "Creating account…" : "Register"}
         </button>

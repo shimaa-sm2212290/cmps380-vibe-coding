@@ -28,5 +28,5 @@ export default function ApiStatus() {
       </p>
     );
   }
-  return <p className="status status-error">✗ {state.message}</p>;
+  return <p role="alert" className="status status-error">✗ {state.message}</p>;
 }

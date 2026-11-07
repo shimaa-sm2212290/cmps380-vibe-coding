@@ -1,3 +1,5 @@
+import ErrorMessage from "../ErrorMessage";
+import Spinner from "../Spinner";
 import { useEffect, useState } from "react";
 import api, { getErrorMessage } from "../../api/client";
 import { useAuth } from "../../context/useAuth";
@@ -113,8 +115,8 @@ export default function UsersAdmin() {
         </select>
       </div>
 
-      {loading && <p className="muted">Loading users…</p>}
-      {!loading && result.error && <p className="status status-error">✗ {result.error}</p>}
+      {loading && <Spinner label="Loading users…" />}
+      {!loading && <ErrorMessage message={result.error} />}
       {!loading && !result.error && result.users.length === 0 && (
         <p className="muted">No users found.</p>
       )}
@@ -170,7 +172,7 @@ export default function UsersAdmin() {
                         {u.is_active ? "Disable" : "Enable"}
                       </button>
                       {rowErrors[u.id] && (
-                        <p className="status status-error table-error">✗ {rowErrors[u.id]}</p>
+                        <p role="alert" className="status status-error table-error">✗ {rowErrors[u.id]}</p>
                       )}
                     </td>
                   </tr>

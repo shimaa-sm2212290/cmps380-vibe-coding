@@ -1,3 +1,5 @@
+import ErrorMessage from "../ErrorMessage";
+import Spinner from "../Spinner";
 import { useEffect, useState } from "react";
 import api, { getErrorMessage } from "../../api/client";
 import {
@@ -15,6 +17,7 @@ function isExpired(coupon) {
 export default function CouponsAdmin() {
   const [coupons, setCoupons] = useState(null);
   const [loadError, setLoadError] = useState("");
+  const [reload, setReload] = useState(0); // bump to try again
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [creating, setCreating] = useState(false);
@@ -36,7 +39,7 @@ export default function CouponsAdmin() {
         if (!controller.signal.aborted) setLoadError(getErrorMessage(err));
       });
     return () => controller.abort();
-  }, []);
+  }, [reload]);
 
   async function createCoupon(e) {
     e.preventDefault();
@@ -165,7 +168,7 @@ export default function CouponsAdmin() {
           />
           Active
         </label>
-        {createError && <p className="status status-error">✗ {createError}</p>}
+        {createError && <p role="alert" className="status status-error">✗ {createError}</p>}
         {createMessage && <p className="status status-ok">✓ {createMessage}</p>}
         <div>
           <button className="button" type="submit" disabled={creating}>
@@ -175,8 +178,14 @@ export default function CouponsAdmin() {
       </form>
 
       <h2>All coupons</h2>
-      {loadError && <p className="status status-error">✗ {loadError}</p>}
-      {!coupons && !loadError && <p className="muted">Loading coupons…</p>}
+      <ErrorMessage
+        message={loadError}
+        onRetry={() => {
+          setLoadError("");
+          setReload((n) => n + 1);
+        }}
+      />
+      {!coupons && !loadError && <Spinner label="Loading coupons…" />}
       {coupons && coupons.length === 0 && <p className="muted">No coupons yet.</p>}
 
       {coupons && coupons.length > 0 && (
@@ -331,7 +340,7 @@ export default function CouponsAdmin() {
             </tbody>
           </table>
           {rowError.message && (
-            <p className="status status-error">
+            <p role="alert" className="status status-error">
               ✗ {rowError.message}
             </p>
           )}

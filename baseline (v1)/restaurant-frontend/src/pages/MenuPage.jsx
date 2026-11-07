@@ -1,3 +1,5 @@
+import ErrorMessage from "../components/ErrorMessage";
+import Spinner from "../components/Spinner";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api, { getErrorMessage } from "../api/client";
@@ -12,6 +14,7 @@ export default function MenuPage() {
   const search = searchParams.get("search") || "";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reload, setReload] = useState(0); // bump to try again
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,6 +34,7 @@ export default function MenuPage() {
         setItems(response.data);
       } catch (err) {
         if (controller.signal.aborted) return; // a newer request replaced this one
+        setItems([]);
         setError(getErrorMessage(err));
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -41,7 +45,7 @@ export default function MenuPage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [category, search]);
+  }, [category, search, reload]);
 
   function updateFilter(name, value) {
     const next = new URLSearchParams(searchParams);
@@ -68,8 +72,8 @@ export default function MenuPage() {
         </select>
       </div>
 
-      {error && <p className="status status-error">✗ {error}</p>}
-      {loading && !error && <p className="muted">Loading the menu…</p>}
+      <ErrorMessage message={error} onRetry={() => setReload((n) => n + 1)} />
+      {loading && !error && <Spinner label="Loading the menu…" />}
       {!loading && !error && items.length === 0 && (
         <p className="muted">No menu items found.</p>
       )}

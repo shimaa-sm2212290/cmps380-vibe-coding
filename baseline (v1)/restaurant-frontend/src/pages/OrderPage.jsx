@@ -1,3 +1,5 @@
+import ErrorMessage from "../components/ErrorMessage";
+import Spinner from "../components/Spinner";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import api, { getErrorMessage } from "../api/client";
@@ -16,6 +18,7 @@ export default function OrderPage() {
   const [result, setResult] = useState({ id: null, order: null, error: "", notFound: false });
   const [liveStatus, setLiveStatus] = useState(null); // { id, status }
   const [pollFailed, setPollFailed] = useState(false);
+  const [reload, setReload] = useState(0); // bump to try again
 
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -34,7 +37,7 @@ export default function OrderPage() {
         setResult({ id, order: null, error: notFound ? "" : getErrorMessage(err), notFound });
       });
     return () => controller.abort();
-  }, [id]);
+  }, [id, reload]);
 
   const loading = result.id !== id;
   const order = loading ? null : result.order;
@@ -93,8 +96,16 @@ export default function OrderPage() {
         <Link to="/orders">← My orders</Link>
       </p>
 
-      {loading && <p className="muted">Loading the order…</p>}
-      {!loading && result.error && <p className="status status-error">✗ {result.error}</p>}
+      {loading && <Spinner label="Loading the order…" />}
+      {!loading && (
+        <ErrorMessage
+          message={result.error}
+          onRetry={() => {
+            setResult({ id: null, order: null, error: "", notFound: false });
+            setReload((n) => n + 1);
+          }}
+        />
+      )}
       {!loading && result.notFound && <p className="muted">This order does not exist.</p>}
 
       {order && (
@@ -148,7 +159,7 @@ export default function OrderPage() {
             </div>
           </dl>
 
-          {cancelError && <p className="status status-error">✗ {cancelError}</p>}
+          {cancelError && <p role="alert" className="status status-error">✗ {cancelError}</p>}
 
           {/* Only while the order is still pending (staff has not started it) */}
           {status === "pending" && (

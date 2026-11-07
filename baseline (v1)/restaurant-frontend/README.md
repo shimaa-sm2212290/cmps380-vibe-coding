@@ -58,9 +58,11 @@ restaurant-frontend/
     │   └── roles.js        (which page each role lands on after login)
     ├── components/
     │   ├── Layout.jsx      (navigation bar + page area)
-    │   ├── Navbar.jsx      (links change with login state; Log out button)
+    │   ├── Navbar.jsx      (links depend on who is logged in; Logout; menu button on phones)
     │   ├── AddToCartForm.jsx (quantity + notes -> POST /cart/items)
     │   ├── admin/ (UsersAdmin, CouponsAdmin, SalesAdmin: the three tabs of the Admin page)
+    │   ├── Spinner.jsx, ErrorMessage.jsx (loading circle, red error box with "Try again")
+    │   ├── ErrorBoundary.jsx (message instead of a blank page if a page crashes)
     │   ├── StatusBadge.jsx (coloured order status)
     │   ├── ReviewForm.jsx  (stars + comment -> POST /menu/{id}/reviews)
     │   ├── ProtectedRoute.jsx (login / role check for a page)
@@ -84,7 +86,9 @@ restaurant-frontend/
   `localStorage` (key `token`, the user in key `user`) and `src/api/client.js` sends it on every request as
   `Authorization: Bearer <token>`.
 - After login: customer -> `/menu`, staff -> `/staff/orders`, admin -> `/admin` (edit `src/context/roles.js`).
-- **Log out** is in the navigation bar. If the server rejects the token (expired, account disabled), the app logs out by itself.
+- **Navigation bar:** logged out: Menu, Login, Register. Customer: Menu, Cart, My Orders. Staff: Menu, Staff. Admin: Menu, Staff, Admin. Everyone logged in also sees Logout. On a phone the links open with the menu button.
+- **Protected pages:** `/staff/orders` and `/admin` send anyone who is not logged in to the login page; a logged-in customer is sent there too and sees a "No access" message with a Go to my page / Log out choice.
+- **Log out** is in the navigation bar (it leads to the login page). If the server rejects the token (expired, account disabled), the app logs out by itself.
 - Protect a page with `<ProtectedRoute roles={["admin"]}>...</ProtectedRoute>` in `App.jsx`.
 - Demo accounts (after `python seed.py` in the backend): `demo.ann@example.com` / `AnnPass123!` (customer),
   `demo.staff@example.com` / `StaffPass123!`, `demo.admin@example.com` / `AdminPass123!`.

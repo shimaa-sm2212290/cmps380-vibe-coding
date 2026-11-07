@@ -1,3 +1,5 @@
+import ErrorMessage from "../ErrorMessage";
+import Spinner from "../Spinner";
 import { useEffect, useState } from "react";
 import api, { getErrorMessage } from "../../api/client";
 import { money, toDateInputValue } from "../../utils/format";
@@ -63,8 +65,8 @@ export default function SalesAdmin() {
         </label>
       </div>
 
-      {loading && <p className="muted">Loading sales…</p>}
-      {!loading && result.error && <p className="status status-error">✗ {result.error}</p>}
+      {loading && <Spinner label="Loading sales…" />}
+      {!loading && <ErrorMessage message={result.error} />}
 
       {stats && (
         <>

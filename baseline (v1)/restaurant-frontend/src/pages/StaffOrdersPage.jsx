@@ -143,7 +143,7 @@ export default function StaffOrdersPage() {
         {refreshFailed && !loading && " · Cannot reach the server, trying again…"}
       </p>
 
-      {!loading && result.error && <p className="status status-error">✗ {result.error}</p>}
+      {!loading && result.error && <p role="alert" className="status status-error">✗ {result.error}</p>}
       {!loading && !result.error && orders.length === 0 && (
         <p className="muted">No orders found.</p>
       )}
@@ -193,7 +193,7 @@ export default function StaffOrdersPage() {
               </div>
 
               {rowErrors[order.id] && (
-                <p className="status status-error">✗ {rowErrors[order.id]}</p>
+                <p role="alert" className="status status-error">✗ {rowErrors[order.id]}</p>
               )}
             </li>
           );

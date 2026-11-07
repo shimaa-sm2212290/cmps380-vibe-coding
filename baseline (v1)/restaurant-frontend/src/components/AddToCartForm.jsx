@@ -99,7 +99,7 @@ export default function AddToCartForm({ item }) {
         />
       </label>
 
-      {error && <p className="status status-error">{error}</p>}
+      {error && <p role="alert" className="status status-error">{error}</p>}
       {message && (
         <p className="status status-ok">
           {message} <Link to="/cart">View cart</Link>
