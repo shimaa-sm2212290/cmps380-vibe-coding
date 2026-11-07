@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar" id="site-nav"></header>
+
+  <main class="content content--narrow">
+    <h1>Register</h1>
+
+    <form id="register-form" class="form" novalidate>
+      <label class="field">
+        <span class="field__label">Name</span>
+        <input type="text" name="name" autocomplete="name" required autofocus>
+      </label>
+
+      <label class="field">
+        <span class="field__label">Email</span>
+        <input type="email" name="email" autocomplete="email" required>
+      </label>
+
+      <label class="field">
+        <span class="field__label">Password</span>
+        <input type="password" name="password" autocomplete="new-password" minlength="8" required aria-describedby="password-hint">
+        <span class="field__hint" id="password-hint">At least 8 characters.</span>
+      </label>
+
+      <button type="submit" class="btn">Register</button>
+    </form>
+
+    <p id="form-error" class="form__error" role="alert" hidden></p>
+
+    <p class="muted">Already have an account? <a href="login.html">Login</a></p>
+  </main>
+
+  <script type="module" src="js/register.js"></script>
+</body>
+</html>
