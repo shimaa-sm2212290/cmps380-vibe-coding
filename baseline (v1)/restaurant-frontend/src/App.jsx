@@ -1,4 +1,6 @@
-import { Route, Routes } from "react-router-dom";
+import { useCallback, useState } from "react";
+import { Route, Routes, useLocation } from "react-router-dom";
+import SplashScreen from "./components/SplashScreen";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
 import MenuPage from "./pages/MenuPage";
@@ -13,7 +15,35 @@ import AdminPage from "./pages/AdminPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFoundPage from "./pages/NotFoundPage";
 
+const SPLASH_KEY = "savoria:splash-seen";
+
+function splashAlreadySeen() {
+  try {
+    return sessionStorage.getItem(SPLASH_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
+  const location = useLocation();
+  // The welcome screen shows once per visit, and only when the site is opened on the home address.
+  // (Someone who opens /menu or /orders/5 directly goes straight there.)
+  const [showSplash, setShowSplash] = useState(
+    () => location.pathname === "/" && !splashAlreadySeen()
+  );
+
+  const finishSplash = useCallback(() => {
+    try {
+      sessionStorage.setItem(SPLASH_KEY, "1");
+    } catch {
+      // ignore: the splash may show again after a reload
+    }
+    setShowSplash(false); // we are already on "/", the Home page
+  }, []);
+
+  if (showSplash) return <SplashScreen onDone={finishSplash} />;
+
   return (
     <Routes>
       {/* Every page is shown inside <Layout> (navigation bar + page area) */}

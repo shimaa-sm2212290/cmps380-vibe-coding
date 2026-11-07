@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import Logo from "./Logo";
 
 // Which links each kind of visitor sees
 function buildLinks(user) {
@@ -46,7 +47,8 @@ export default function Navbar() {
     <header className="navbar">
       <div className="container navbar-inner">
         <Link to="/" className="brand" onClick={() => setOpen(false)}>
-          Restaurant
+          <Logo size={26} />
+          Savoria
         </Link>
 
         <button

@@ -1,4 +1,4 @@
-# Restaurant Ordering: Frontend
+# Savoria: Frontend
 
 React (Vite) + React Router + axios. It talks to the backend REST API at http://127.0.0.1:8000.
 
@@ -66,10 +66,11 @@ restaurant-frontend/
     │   ├── StatusBadge.jsx (coloured order status)
     │   ├── ReviewForm.jsx  (stars + comment -> POST /menu/{id}/reviews)
     │   ├── ProtectedRoute.jsx (login / role check for a page)
-    │   ├── ApiStatus.jsx   (shows whether the backend can be reached)
+    │   ├── Logo.jsx        (the Savoria logo, drawn with SVG)
+    │   ├── SplashScreen.jsx (welcome screen, 2.5 s or click to skip)
     │   └── MenuItemCard.jsx (clickable card)
     └── pages/
-        ├── HomePage.jsx
+        ├── HomePage.jsx    (hero, popular items from GET /menu, Food / Drinks category cards)
         ├── MenuPage.jsx    (working: grid, search box, category filter)
         ├── MenuItemPage.jsx (item details, reviews, add to cart, review form; address /menu/:id)
         ├── LoginPage.jsx   (working)
@@ -119,7 +120,7 @@ Menu pictures: use `item.image_url` directly (`<img src={item.image_url} />`), i
 
 | Problem | Fix |
 |---|---|
-| Home page shows "Cannot reach the server" | The backend is not running, or runs on another port. Start it, or set `VITE_API_URL` (see above). |
+| Home page shows "Cannot reach the server" under Popular right now | The backend is not running, or runs on another port. Start it, or set `VITE_API_URL` (see above). |
 | Browser console shows a CORS error | Open the app at `http://localhost:5173` or `http://127.0.0.1:5173` (the backend allows both). Make sure the API address uses the backend's real port. |
 | `npm` is not recognized | Install Node.js, then close and reopen VS Code / the terminal. |
 | "Port 5173 is in use" | Vite picks the next free port automatically (for example 5174). Use the address it prints; the backend accepts any localhost port while developing. |
