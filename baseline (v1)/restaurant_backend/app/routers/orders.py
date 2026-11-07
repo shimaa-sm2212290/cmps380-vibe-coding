@@ -136,3 +136,53 @@ def get_order_status(
 ):
     order = _get_own_order(db, current_user, order_id)
     return OrderStatusOut(order_id=order.id, status=order.status)
+
+
+@router.post("/{order_id}/cancel", response_model=OrderOut)
+def cancel_order(
+    order_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Cancel your own order. Only possible while it is still `pending`.
+
+    Once staff has moved it to preparing, ready or completed, it can no longer be
+    cancelled here. If a coupon was used, that use is given back.
+    """
+    order = _get_own_order(db, current_user, order_id)
+
+    if order.status == OrderStatus.cancelled:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This order is already cancelled")
+    if order.status != OrderStatus.pending:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"This order is already {order.status.value} and can no longer be cancelled. "
+            "Please contact the restaurant.",
+        )
+
+    # Change the status only if it is STILL pending at this very moment. If staff
+    # moved the order to "preparing" a split second ago, nothing is changed.
+    changed = db.execute(
+        update(Order)
+        .where(Order.id == order.id, Order.status == OrderStatus.pending)
+        .values(status=OrderStatus.cancelled)
+        .execution_options(synchronize_session=False)
+    )
+    if changed.rowcount == 0:
+        db.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Staff has just started this order, so it can no longer be cancelled. "
+            "Please contact the restaurant.",
+        )
+
+    # Give the coupon use back so limited coupons are not wasted by cancelled orders
+    if order.coupon_code:
+        db.execute(
+            update(Coupon)
+            .where(Coupon.code == order.coupon_code, Coupon.times_used > 0)
+            .values(times_used=Coupon.times_used - 1)
+            .execution_options(synchronize_session=False)
+        )
+    db.commit()
+    return _get_own_order(db, current_user, order_id)

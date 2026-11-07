@@ -1,6 +1,6 @@
 # API Reference
 
-Every endpoint of the Restaurant Ordering API (41 routes, plus the static picture route).
+Every endpoint of the Restaurant Ordering API (42 routes, plus the static picture route).
 The same list is available live, with a "Try it out" button, at http://127.0.0.1:8000/docs
 while the server is running.
 
@@ -65,6 +65,7 @@ Send the token as `Authorization: Bearer <token>`. List endpoints that take `lim
 | GET | `/orders` | query: `limit`, `offset`. Your own orders, newest first | Logged in |
 | GET | `/orders/{order_id}` | path: `order_id` | Logged in, own orders only |
 | GET | `/orders/{order_id}/status` | path: `order_id` | Logged in, own orders only |
+| POST | `/orders/{order_id}/cancel` | path: `order_id`, no body. Only while the status is `pending`; otherwise 409. Gives a used coupon back | Logged in, own orders only |
 
 ## Staff
 
@@ -110,4 +111,5 @@ Send the token as `Authorization: Bearer <token>`. List endpoints that take `lim
 - **Admin self-protection:** an admin can't disable, delete or change the role of their own account (400).
 - **Own-data endpoints:** for other people's carts, orders and cart lines, the API returns `404` rather than `403`, so IDs can't be probed.
 - **Disabled accounts:** they get `401` on every logged-in endpoint, and login returns `403`.
+- **Cancelling orders:** a customer can cancel only while the order is `pending`. Staff and admins can't cancel orders through the API; a cancelled order can't be changed by staff (409).
 - **Wrong role:** a valid token without the needed role gets `403`. A missing or expired token gets `401`.

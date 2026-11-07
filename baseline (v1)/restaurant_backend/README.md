@@ -78,6 +78,9 @@ curl -s "$B/cart?coupon_code=WELCOME10" -H "Authorization: Bearer $TOKEN"
 OID=$(curl -s -X POST $B/orders -H "$J" -H "Authorization: Bearer $TOKEN" -d '{"coupon_code":"WELCOME10"}' | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
 curl -s $B/orders/$OID/status -H "Authorization: Bearer $TOKEN"
 
+# cancel your own order (only works while its status is still "pending")
+curl -s -X POST $B/orders/$OID/cancel -H "Authorization: Bearer $TOKEN"
+
 # staff changes the status
 STAFF=$(curl -s -X POST $B/auth/login -H "$J" -d '{"email":"demo.staff@example.com","password":"StaffPass123!"}' | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
 curl -s "$B/staff/orders?status=pending&sort=oldest" -H "Authorization: Bearer $STAFF"
@@ -96,6 +99,8 @@ $OID = ('{"coupon_code":"WELCOME10"}' | curl.exe -s -X POST "$B/orders" -H "Cont
 $STAFF = ('{"email":"demo.staff@example.com","password":"StaffPass123!"}' | curl.exe -s -X POST "$B/auth/login" -H "Content-Type: application/json" -d "@-" | ConvertFrom-Json).access_token
 '{"status":"preparing"}' | curl.exe -s -X PATCH "$B/staff/orders/$OID/status" -H "Content-Type: application/json" -H "Authorization: Bearer $STAFF" -d "@-"
 curl.exe -s "$B/orders/$OID/status" -H "Authorization: Bearer $TOKEN"
+# cancel your own order (only while it is still "pending"; after staff starts it you get 409)
+curl.exe -s -X POST "$B/orders/$OID/cancel" -H "Authorization: Bearer $TOKEN"
 ```
 
 ## 4. Endpoints
@@ -110,7 +115,7 @@ The full list with parameters and request bodies is in [API.md](API.md). Summary
 | Menu      | `POST /menu`, `PATCH`, `DELETE /menu/{id}`, `POST`, `DELETE /menu/{id}/image`               | admin                  |
 | Reviews   | `GET`, `POST /menu/{id}/reviews`, `PATCH`, `DELETE /reviews/{id}`                           | read: anyone; write: logged in |
 | Cart      | `GET`, `DELETE /cart`, `POST /cart/items`, `PATCH`, `DELETE /cart/items/{id}`               | logged in              |
-| Orders    | `POST /orders`, `GET /orders`, `GET /orders/{id}`, `GET /orders/{id}/status`                | logged in (own orders) |
+| Orders    | `POST /orders`, `GET /orders`, `GET /orders/{id}`, `GET /orders/{id}/status`, `POST /orders/{id}/cancel` | logged in (own orders) |
 | Staff     | `GET /staff/orders`, `GET /staff/orders/{id}`, `PATCH /staff/orders/{id}/status`            | staff, admin           |
 | Coupons   | `POST`, `GET /coupons`, `GET`, `PATCH`, `DELETE /coupons/{id}`                              | admin                  |
 | Admin     | `GET /admin/users`, `GET`, `PATCH`, `DELETE /admin/users/{id}`, `PATCH /admin/users/{id}/role` | admin               |
@@ -169,6 +174,7 @@ really type in the browser; both are allowed by default, on any port while devel
 | "Address already in use" | Same cause: use another port, or close the terminal that runs the old server. |
 | `401` on a request | The token is missing or expired (60 minutes). Log in again and use the new token. |
 | `409` when registering | That email is already registered. |
+| `409` when cancelling an order | A customer can only cancel while the order is `pending`. Once staff sets it to preparing, ready or completed it can't be cancelled any more. |
 | `403` on a review | By default the customer needs a completed order containing the item. |
 | `sqlite3.OperationalError: no such column` | `restaurant.db` is from an older version. Run `python upgrade_db.py`, or delete `restaurant.db` and run `python seed.py`. |
 | The browser blocks the frontend's requests (CORS error) | Open the frontend through a web server (VS Code Live Server, port 5500) and use the same host name in the API address, see section 7. |

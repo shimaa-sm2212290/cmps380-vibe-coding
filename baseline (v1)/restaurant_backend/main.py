@@ -45,7 +45,7 @@ class PictureFiles(StaticFiles):
         return response
 
 
-app = FastAPI(title="Restaurant Ordering API", version="0.8.0", lifespan=lifespan)
+app = FastAPI(title="Restaurant Ordering API", version="0.9.0", lifespan=lifespan)
 
 app.add_middleware(RequestBaseUrlMiddleware)
 # Added last = outermost, so it also answers browsers' "preflight" (OPTIONS) requests

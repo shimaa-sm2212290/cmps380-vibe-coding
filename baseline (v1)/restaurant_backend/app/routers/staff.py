@@ -1,7 +1,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..database import get_db
@@ -74,6 +74,18 @@ def update_order_status(
             status.HTTP_409_CONFLICT, "This order was cancelled and can't be changed"
         )
 
-    order.status = OrderStatus(data.status)
+    # Only change orders that are not cancelled at this very moment, so a customer
+    # cancelling at the same time can never be overwritten by a late status change.
+    changed = db.execute(
+        update(Order)
+        .where(Order.id == order.id, Order.status != OrderStatus.cancelled)
+        .values(status=OrderStatus(data.status))
+        .execution_options(synchronize_session=False)
+    )
+    if changed.rowcount == 0:
+        db.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "This order was cancelled and can't be changed"
+        )
     db.commit()
     return _get_order_or_404(db, order_id)
