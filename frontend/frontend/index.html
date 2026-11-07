@@ -2,11 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=menu.html">
-  <title>Menu</title>
-  <script>window.location.replace("menu.html");</script>
+  <meta name="referrer" content="no-referrer">
+  <title>Reset password</title>
+  <script>
+    // Serves /reset-password?token=... on servers without "clean URLs": keep the query.
+    window.location.replace("../reset-password.html" + window.location.search + window.location.hash);
+  </script>
 </head>
 <body>
-  <p><a href="menu.html">Go to the menu</a></p>
+  <p><a href="../reset-password.html">Continue to reset your password</a></p>
 </body>
 </html>
