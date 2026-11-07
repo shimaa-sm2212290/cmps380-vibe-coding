@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order placed</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar" id="site-nav"></header>
+
+  <main class="content content--medium">
+    <p id="order-status" class="muted is-loading" role="status" aria-live="polite">Loading your order…</p>
+
+    <section id="order" hidden>
+      <h1 id="order-heading" tabindex="-1">Order placed</h1>
+      <p class="order__number">Order number <strong id="order-number"></strong></p>
+      <p id="order-date" class="muted"></p>
+
+      <h2 class="order__subtitle">Items</h2>
+      <ul id="order-lines" class="order-lines"></ul>
+
+      <dl class="totals">
+        <div class="totals__row"><dt>Subtotal</dt><dd id="subtotal"></dd></div>
+        <div class="totals__row" id="discount-row" hidden><dt id="discount-label">Discount</dt><dd id="discount"></dd></div>
+        <div class="totals__row totals__row--total"><dt>Total</dt><dd id="total"></dd></div>
+      </dl>
+
+      <div class="order__actions">
+        <a class="btn" id="track-link" href="order.html">Track your order</a>
+        <a class="btn btn--quiet" href="menu.html">Back to menu</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/order-confirmation.js"></script>
+</body>
+</html>
