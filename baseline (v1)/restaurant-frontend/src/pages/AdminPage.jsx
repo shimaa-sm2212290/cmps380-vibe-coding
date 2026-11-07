@@ -1,13 +1,39 @@
-import { useAuth } from "../context/useAuth";
+import { useSearchParams } from "react-router-dom";
+import UsersAdmin from "../components/admin/UsersAdmin";
+import CouponsAdmin from "../components/admin/CouponsAdmin";
+import SalesAdmin from "../components/admin/SalesAdmin";
+
+const TABS = [
+  { id: "users", label: "Users", Component: UsersAdmin },
+  { id: "coupons", label: "Coupons", Component: CouponsAdmin },
+  { id: "sales", label: "Sales", Component: SalesAdmin },
+];
 
 export default function AdminPage() {
-  const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const active = TABS.find((t) => t.id === searchParams.get("tab")) || TABS[0];
+  const { Component } = active;
+
   return (
-    <div>
+    <section>
       <h1>Admin</h1>
-      <p className="muted">
-        Signed in as {user.name} ({user.role}). The admin tools will be built here.
-      </p>
-    </div>
+
+      <div className="tabs" role="tablist">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={tab.id === active.id}
+            className={tab.id === active.id ? "tab tab-active" : "tab"}
+            onClick={() => setSearchParams({ tab: tab.id }, { replace: true })}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      <Component />
+    </section>
   );
 }

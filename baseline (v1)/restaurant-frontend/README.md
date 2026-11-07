@@ -60,6 +60,7 @@ restaurant-frontend/
     │   ├── Layout.jsx      (navigation bar + page area)
     │   ├── Navbar.jsx      (links change with login state; Log out button)
     │   ├── AddToCartForm.jsx (quantity + notes -> POST /cart/items)
+    │   ├── admin/ (UsersAdmin, CouponsAdmin, SalesAdmin: the three tabs of the Admin page)
     │   ├── StatusBadge.jsx (coloured order status)
     │   ├── ReviewForm.jsx  (stars + comment -> POST /menu/{id}/reviews)
     │   ├── ProtectedRoute.jsx (login / role check for a page)
