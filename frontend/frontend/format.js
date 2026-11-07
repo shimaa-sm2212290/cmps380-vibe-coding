@@ -21,7 +21,7 @@ export function formatMoney(amount, currency = DEFAULT_CURRENCY, locale) {
 // Date-only strings ("2026-11-06") are parsed as local dates so they never shift
 // a day. Date-times without a timezone are treated as UTC (the usual server
 // default), then shown in the user's local time.
-function parseDate(input) {
+export function parseDate(input) {
   if (input instanceof Date) return input;
   if (typeof input !== "string") return new Date(input);
 
@@ -49,4 +49,34 @@ export function formatDate(input, { time = false, locale } = {}) {
   const options = { year: "numeric", month: "short", day: "numeric" };
   if (time) Object.assign(options, { hour: "numeric", minute: "2-digit" });
   return new Intl.DateTimeFormat(locale, options).format(date);
+}
+
+/**
+ * Time of day for today's dates, date + time for older ones.
+ * formatTime("2026-11-06T14:30:00Z") -> "5:30 PM" (in the viewer's timezone)
+ */
+export function formatTime(input, { locale } = {}) {
+  if (input === null || input === undefined || input === "") return "—";
+  const date = parseDate(input);
+  if (Number.isNaN(date.getTime())) return "—";
+
+  const sameDay = date.toDateString() === new Date().toDateString();
+  const options = sameDay
+    ? { hour: "numeric", minute: "2-digit" }
+    : { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+  return new Intl.DateTimeFormat(locale, options).format(date);
+}
+
+/** "just now", "12 min ago", "3 h ago", "2 d ago" */
+export function timeAgo(input, now = Date.now()) {
+  if (input === null || input === undefined || input === "") return "";
+  const date = parseDate(input);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const minutes = Math.floor((now - date.getTime()) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return `${Math.floor(hours / 24)} d ago`;
 }

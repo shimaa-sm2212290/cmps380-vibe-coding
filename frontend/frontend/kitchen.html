@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kitchen</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar" id="site-nav"></header>
+
+  <main class="content">
+    <div class="kitchen-head">
+      <h1>Kitchen</h1>
+      <p id="kitchen-note" class="muted"></p>
+    </div>
+
+    <div id="no-access" class="notice notice--error" role="alert" hidden>
+      You don't have access to the kitchen. <a href="menu.html">Back to the menu</a>
+    </div>
+
+    <div id="kitchen" hidden>
+      <div id="kitchen-alert" class="notice notice--error kitchen-alert" role="alert" hidden>
+        <span id="kitchen-alert-text"></span>
+        <button type="button" id="alert-dismiss" class="link-btn">Dismiss</button>
+      </div>
+
+      <div class="tabs" id="kitchen-tabs" role="tablist" aria-label="Order status">
+        <button type="button" class="tab" role="tab" id="tab-pending" data-tab="pending" aria-controls="kitchen-panel" aria-selected="true">Pending</button>
+        <button type="button" class="tab" role="tab" id="tab-preparing" data-tab="preparing" aria-controls="kitchen-panel" aria-selected="false" tabindex="-1">Preparing</button>
+        <button type="button" class="tab" role="tab" id="tab-ready" data-tab="ready" aria-controls="kitchen-panel" aria-selected="false" tabindex="-1">Ready</button>
+        <button type="button" class="tab" role="tab" id="tab-completed" data-tab="completed" aria-controls="kitchen-panel" aria-selected="false" tabindex="-1">Completed</button>
+      </div>
+
+      <div id="kitchen-panel" role="tabpanel" aria-labelledby="tab-pending">
+        <p id="kitchen-status" class="muted" role="status"></p>
+        <ul id="kitchen-list" class="kitchen-list"></ul>
+        <p id="kitchen-empty" class="empty-state empty-state__title" hidden></p>
+      </div>
+
+      <p id="kitchen-live" class="sr-only" role="status" aria-live="polite"></p>
+    </div>
+  </main>
+
+  <script type="module" src="js/kitchen.js"></script>
+</body>
+</html>
