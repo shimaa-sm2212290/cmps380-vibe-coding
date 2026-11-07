@@ -51,20 +51,36 @@ restaurant-frontend/
     ├── api/
     │   ├── config.js       (API base URL: the ONE place to change it)
     │   └── client.js       (axios instance used by every page)
+    ├── context/
+    │   ├── AuthContext.js, useAuth.js  (useAuth() gives user, login, register, logout)
+    │   ├── AuthProvider.jsx (keeps the logged-in user, saves the token)
+    │   └── roles.js        (which page each role lands on after login)
     ├── components/
     │   ├── Layout.jsx      (navigation bar + page area)
-    │   ├── Navbar.jsx
+    │   ├── Navbar.jsx      (links change with login state; Log out button)
+    │   ├── ProtectedRoute.jsx (login / role check for a page)
     │   ├── ApiStatus.jsx   (shows whether the backend can be reached)
     │   └── MenuItemCard.jsx
     └── pages/
         ├── HomePage.jsx
         ├── MenuPage.jsx    (working: loads the menu from the API)
-        ├── LoginPage.jsx   (placeholder)
-        ├── RegisterPage.jsx (placeholder)
+        ├── LoginPage.jsx   (working)
+        ├── RegisterPage.jsx (working)
         ├── CartPage.jsx    (placeholder)
         ├── OrdersPage.jsx  (placeholder)
         └── NotFoundPage.jsx
 ```
+
+## Login, register and roles
+
+- Register calls `POST /auth/register`, Login calls `POST /auth/login`. The token is saved in
+  `localStorage` (key `token`, the user in key `user`) and `src/api/client.js` sends it on every request as
+  `Authorization: Bearer <token>`.
+- After login: customer -> `/menu`, staff -> `/staff/orders`, admin -> `/admin` (edit `src/context/roles.js`).
+- **Log out** is in the navigation bar. If the server rejects the token (expired, account disabled), the app logs out by itself.
+- Protect a page with `<ProtectedRoute roles={["admin"]}>...</ProtectedRoute>` in `App.jsx`.
+- Demo accounts (after `python seed.py` in the backend): `demo.ann@example.com` / `AnnPass123!` (customer),
+  `demo.staff@example.com` / `StaffPass123!`, `demo.admin@example.com` / `AdminPass123!`.
 
 ## Changing the backend address
 
