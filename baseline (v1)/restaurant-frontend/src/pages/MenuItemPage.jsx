@@ -2,11 +2,16 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import api, { getErrorMessage } from "../api/client";
 import { CURRENCY } from "../api/config";
+import AddToCartForm from "../components/AddToCartForm";
+import ReviewForm from "../components/ReviewForm";
+import { useAuth } from "../context/useAuth";
 import { formatDate, ratingText } from "../utils/format";
 
 export default function MenuItemPage() {
   const { id } = useParams();
   const location = useLocation();
+  const { user } = useAuth();
+  const [reloadCount, setReloadCount] = useState(0); // bump to reload after a new review
   // go back to the menu with the same search / category filter
   const backTo = `/menu${location.state?.backSearch || ""}`;
   // The result is stored together with the id it belongs to, so a stale result
@@ -25,7 +30,7 @@ export default function MenuItemPage() {
         setResult({ id, item: null, error: notFound ? "" : getErrorMessage(err), notFound });
       });
     return () => controller.abort();
-  }, [id]);
+  }, [id, reloadCount]);
 
   const loading = result.id !== id;
   const { item, error, notFound } = loading
@@ -63,10 +68,13 @@ export default function MenuItemPage() {
               </p>
               <p>{item.description || "No description."}</p>
               {!item.available && <p className="unavailable">Currently unavailable</p>}
+              <AddToCartForm key={item.id} item={item} />
             </div>
           </div>
 
-          <h2>Reviews</h2>
+          <h2>
+            Reviews <span className="rating">{ratingText(item)}</span>
+          </h2>
           {item.reviews.length === 0 ? (
             <p className="muted">No reviews yet.</p>
           ) : (
@@ -83,6 +91,14 @@ export default function MenuItemPage() {
                 </li>
               ))}
             </ul>
+          )}
+
+          {user ? (
+            <ReviewForm itemId={item.id} onSubmitted={() => setReloadCount((c) => c + 1)} />
+          ) : (
+            <p className="muted">
+              <Link to="/login">Log in</Link> to leave a review.
+            </p>
           )}
         </>
       )}

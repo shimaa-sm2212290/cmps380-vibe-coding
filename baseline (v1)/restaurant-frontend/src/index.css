@@ -377,3 +377,69 @@ button:disabled {
     height: 220px;
   }
 }
+
+/* ---- Item detail: add to cart and review forms ---- */
+.panel {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.form textarea {
+  padding: 8px 10px;
+  border: 1px solid #d9d2c6;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.quantity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.quantity {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quantity input {
+  width: 64px;
+  text-align: center;
+}
+
+.button-small {
+  padding: 4px 12px;
+  line-height: 1.4;
+}
+
+.star-picker {
+  display: flex;
+  gap: 4px;
+}
+
+.star {
+  background: none;
+  border: none;
+  padding: 0 2px;
+  font-size: 1.8rem;
+  line-height: 1;
+  color: #cfc8bb;
+  cursor: pointer;
+}
+
+.star-on {
+  color: #e8a317;
+}

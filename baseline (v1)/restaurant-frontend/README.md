@@ -59,13 +59,15 @@ restaurant-frontend/
     ├── components/
     │   ├── Layout.jsx      (navigation bar + page area)
     │   ├── Navbar.jsx      (links change with login state; Log out button)
+    │   ├── AddToCartForm.jsx (quantity + notes -> POST /cart/items)
+    │   ├── ReviewForm.jsx  (stars + comment -> POST /menu/{id}/reviews)
     │   ├── ProtectedRoute.jsx (login / role check for a page)
     │   ├── ApiStatus.jsx   (shows whether the backend can be reached)
     │   └── MenuItemCard.jsx (clickable card)
     └── pages/
         ├── HomePage.jsx
         ├── MenuPage.jsx    (working: grid, search box, category filter)
-        ├── MenuItemPage.jsx (item details + reviews, address /menu/:id)
+        ├── MenuItemPage.jsx (item details, reviews, add to cart, review form; address /menu/:id)
         ├── LoginPage.jsx   (working)
         ├── RegisterPage.jsx (working)
         ├── CartPage.jsx    (placeholder)
