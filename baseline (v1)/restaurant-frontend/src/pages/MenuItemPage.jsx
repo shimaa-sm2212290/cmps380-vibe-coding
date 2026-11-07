@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import api, { getErrorMessage } from "../api/client";
+import { CURRENCY } from "../api/config";
+import { formatDate, ratingText } from "../utils/format";
+
+export default function MenuItemPage() {
+  const { id } = useParams();
+  const location = useLocation();
+  // go back to the menu with the same search / category filter
+  const backTo = `/menu${location.state?.backSearch || ""}`;
+  // The result is stored together with the id it belongs to, so a stale result
+  // is never shown after the address changes.
+  const [result, setResult] = useState({ id: null, item: null, error: "", notFound: false });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api
+      .get(`/menu/${encodeURIComponent(id)}`, { signal: controller.signal })
+      .then((res) => setResult({ id, item: res.data, error: "", notFound: false }))
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        const status = err.response?.status;
+        const notFound = status === 404 || status === 422;
+        setResult({ id, item: null, error: notFound ? "" : getErrorMessage(err), notFound });
+      });
+    return () => controller.abort();
+  }, [id]);
+
+  const loading = result.id !== id;
+  const { item, error, notFound } = loading
+    ? { item: null, error: "", notFound: false }
+    : result;
+
+  return (
+    <section>
+      <p>
+        <Link to={backTo}>← Back to the menu</Link>
+      </p>
+
+      {loading && <p className="muted">Loading…</p>}
+      {error && <p className="status status-error">✗ {error}</p>}
+      {notFound && <p className="muted">This menu item does not exist.</p>}
+
+      {item && (
+        <>
+          <div className="detail">
+            {item.image_url ? (
+              <img className="detail-image" src={item.image_url} alt={item.name} />
+            ) : (
+              <div className="detail-image card-image-empty">No picture</div>
+            )}
+
+            <div className="detail-info">
+              <h1>{item.name}</h1>
+              <p className="price detail-price">
+                {CURRENCY}
+                {item.price.toFixed(2)}
+              </p>
+              <p>
+                <span className="badge">{item.category}</span>{" "}
+                <span className="rating">{ratingText(item)}</span>
+              </p>
+              <p>{item.description || "No description."}</p>
+              {!item.available && <p className="unavailable">Currently unavailable</p>}
+            </div>
+          </div>
+
+          <h2>Reviews</h2>
+          {item.reviews.length === 0 ? (
+            <p className="muted">No reviews yet.</p>
+          ) : (
+            <ul className="reviews">
+              {item.reviews.map((review) => (
+                <li key={review.id}>
+                  <strong>{review.reviewer.name}</strong>{" "}
+                  <span className="rating">
+                    {"★".repeat(review.rating)}
+                    {"☆".repeat(5 - review.rating)}
+                  </span>{" "}
+                  <span className="muted">{formatDate(review.created_at)}</span>
+                  {review.comment && <p>{review.comment}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

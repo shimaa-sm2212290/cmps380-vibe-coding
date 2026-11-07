@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import api, { getErrorMessage } from "../api/client";
 import MenuItemCard from "../components/MenuItemCard";
 
 export default function MenuPage() {
   const [items, setItems] = useState([]);
-  const [category, setCategory] = useState(""); // "" = all, "food" or "drink"
-  const [search, setSearch] = useState("");
+  // Filters live in the address (?category=food&search=cola), so going back from a
+  // detail page keeps them.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const category = searchParams.get("category") || ""; // "" = all, "food" or "drink"
+  const search = searchParams.get("search") || "";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -39,6 +43,13 @@ export default function MenuPage() {
     };
   }, [category, search]);
 
+  function updateFilter(name, value) {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    setSearchParams(next, { replace: true });
+  }
+
   return (
     <section>
       <h1>Menu</h1>
@@ -48,9 +59,9 @@ export default function MenuPage() {
           type="search"
           placeholder="Search by name…"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => updateFilter("search", event.target.value)}
         />
-        <select value={category} onChange={(event) => setCategory(event.target.value)}>
+        <select value={category} onChange={(event) => updateFilter("category", event.target.value)}>
           <option value="">All categories</option>
           <option value="food">Food</option>
           <option value="drink">Drinks</option>

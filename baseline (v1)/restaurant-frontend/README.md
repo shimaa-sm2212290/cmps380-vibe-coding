@@ -51,6 +51,7 @@ restaurant-frontend/
     ├── api/
     │   ├── config.js       (API base URL: the ONE place to change it)
     │   └── client.js       (axios instance used by every page)
+    ├── utils/format.js     (rating and date text)
     ├── context/
     │   ├── AuthContext.js, useAuth.js  (useAuth() gives user, login, register, logout)
     │   ├── AuthProvider.jsx (keeps the logged-in user, saves the token)
@@ -60,10 +61,11 @@ restaurant-frontend/
     │   ├── Navbar.jsx      (links change with login state; Log out button)
     │   ├── ProtectedRoute.jsx (login / role check for a page)
     │   ├── ApiStatus.jsx   (shows whether the backend can be reached)
-    │   └── MenuItemCard.jsx
+    │   └── MenuItemCard.jsx (clickable card)
     └── pages/
         ├── HomePage.jsx
-        ├── MenuPage.jsx    (working: loads the menu from the API)
+        ├── MenuPage.jsx    (working: grid, search box, category filter)
+        ├── MenuItemPage.jsx (item details + reviews, address /menu/:id)
         ├── LoginPage.jsx   (working)
         ├── RegisterPage.jsx (working)
         ├── CartPage.jsx    (placeholder)
