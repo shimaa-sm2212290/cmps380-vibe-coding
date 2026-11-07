@@ -70,7 +70,8 @@ restaurant-frontend/
         ├── MenuItemPage.jsx (item details, reviews, add to cart, review form; address /menu/:id)
         ├── LoginPage.jsx   (working)
         ├── RegisterPage.jsx (working)
-        ├── CartPage.jsx    (placeholder)
+        ├── CartPage.jsx    (working: lines, quantity, coupon, Place order)
+        ├── OrderPage.jsx   (one order, address /orders/:id)
         ├── OrdersPage.jsx  (placeholder)
         └── NotFoundPage.jsx
 ```
