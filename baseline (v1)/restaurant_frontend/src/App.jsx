@@ -1,0 +1,26 @@
+import { Route, Routes } from "react-router-dom";
+import Layout from "./components/Layout";
+import HomePage from "./pages/HomePage";
+import MenuPage from "./pages/MenuPage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import CartPage from "./pages/CartPage";
+import OrdersPage from "./pages/OrdersPage";
+import NotFoundPage from "./pages/NotFoundPage";
+
+export default function App() {
+  return (
+    <Routes>
+      {/* Every page is shown inside <Layout> (navigation bar + page area) */}
+      <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="menu" element={<MenuPage />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route path="register" element={<RegisterPage />} />
+        <Route path="cart" element={<CartPage />} />
+        <Route path="orders" element={<OrdersPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+}
