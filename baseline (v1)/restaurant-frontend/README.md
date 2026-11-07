@@ -61,7 +61,7 @@ restaurant-frontend/
     │   ├── Layout.jsx      (navigation bar + page area)
     │   ├── Navbar.jsx      (links depend on who is logged in; Logout; menu button on phones)
     │   ├── AddToCartForm.jsx (quantity + notes -> POST /cart/items)
-    │   ├── admin/ (UsersAdmin, CouponsAdmin, SalesAdmin: the three tabs of the Admin page)
+    │   ├── admin/ (UsersAdmin, CouponsAdmin, SalesAdmin, MenuAdmin: the tabs of the Admin page)
     │   ├── Spinner.jsx, ErrorMessage.jsx (loading circle, red error box with "Try again")
     │   ├── ErrorBoundary.jsx (message instead of a blank page if a page crashes)
     │   ├── StatusBadge.jsx (coloured order status)
