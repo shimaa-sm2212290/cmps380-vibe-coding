@@ -56,7 +56,7 @@ def _round_rating(average) -> float | None:
 
 @router.get("", response_model=list[MenuItemListOut])
 def list_menu_items(
-    category: MenuCategory | None = Query(default=None, description="food or drink"),
+    category: MenuCategory | None = Query(default=None, description="main_dish, side_dish, dessert, soft_drink, hot_drink or cold_drink"),
     search: str | None = Query(default=None, max_length=100, description="Search in item name"),
     available: bool | None = Query(default=None, description="Only available / unavailable items"),
     limit: int = Query(default=100, ge=1, le=200),

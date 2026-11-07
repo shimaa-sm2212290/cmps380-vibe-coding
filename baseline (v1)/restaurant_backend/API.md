@@ -29,10 +29,10 @@ Send the token as `Authorization: Bearer <token>`. List endpoints that take `lim
 
 | Method | Path | Parameters / body | Who |
 |---|---|---|---|
-| GET | `/menu` | query: `category` (food or drink), `search`, `available`, `limit`, `offset` | Anyone |
+| GET | `/menu` | query: `category` (`main_dish`, `side_dish`, `dessert`, `soft_drink`, `hot_drink` or `cold_drink`), `search`, `available`, `limit`, `offset` | Anyone |
 | GET | `/menu/{item_id}` | path: `item_id`. Returns rating summary and the 10 newest reviews | Anyone |
-| POST | `/menu` | body: `name`, `category`, `price`, optional `description`, `available` | Admin |
-| PATCH | `/menu/{item_id}` | body (all optional): `name`, `description`, `category`, `price`, `available` | Admin |
+| POST | `/menu` | body: `name`, `category` (one of the six categories above), `price`, optional `description`, `available` | Admin |
+| PATCH | `/menu/{item_id}` | body (all optional): `name`, `description`, `category` (one of the six categories), `price`, `available` | Admin |
 | DELETE | `/menu/{item_id}` | path: `item_id`. Refused with 409 if the item is in past orders | Admin |
 | POST | `/menu/{item_id}/image` | multipart form field `file` (JPEG, PNG or WebP, max 5 MB) | Admin |
 | DELETE | `/menu/{item_id}/image` | path: `item_id` | Admin |

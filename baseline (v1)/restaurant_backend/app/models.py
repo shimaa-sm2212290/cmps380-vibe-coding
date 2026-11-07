@@ -29,8 +29,12 @@ class UserRole(str, enum.Enum):
 
 
 class MenuCategory(str, enum.Enum):
-    food = "food"
-    drink = "drink"
+    main_dish = "main_dish"
+    side_dish = "side_dish"
+    dessert = "dessert"
+    soft_drink = "soft_drink"
+    hot_drink = "hot_drink"
+    cold_drink = "cold_drink"
 
 
 class OrderStatus(str, enum.Enum):

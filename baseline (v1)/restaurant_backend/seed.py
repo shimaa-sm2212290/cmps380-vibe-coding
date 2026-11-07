@@ -27,7 +27,8 @@ from app.models import (
 from app.pricing import ZERO, calculate_discount
 from app.security import hash_password
 
-FOOD, DRINK = MenuCategory.food, MenuCategory.drink
+MAIN, SIDE, DESSERT = MenuCategory.main_dish, MenuCategory.side_dish, MenuCategory.dessert
+SOFT, HOT, COLD = MenuCategory.soft_drink, MenuCategory.hot_drink, MenuCategory.cold_drink
 
 # ---------------------------------------------------------------- demo accounts
 # (email, name, password, role)
@@ -41,32 +42,32 @@ USERS = [
 # ---------------------------------------------------------------- menu
 # (name, description, category, price, available)
 MENU = [
-    # starters and sides
-    ("Garlic Bread", "Toasted ciabatta with garlic butter and parsley.", FOOD, "3.50", True),
-    ("Crispy Calamari", "Lightly fried squid rings with lemon aioli.", FOOD, "7.50", True),
-    ("French Fries", "Skin-on fries with sea salt.", FOOD, "3.50", True),
-    # pizza
-    ("Margherita Pizza", "Tomato, mozzarella and fresh basil.", FOOD, "9.99", True),
-    ("Pepperoni Pizza", "Tomato, mozzarella and spicy pepperoni.", FOOD, "11.50", True),
-    # mains
-    ("Classic Cheeseburger", "Beef patty, cheddar, pickles and house sauce in a brioche bun.", FOOD, "10.50", True),
-    ("Grilled Chicken Sandwich", "Marinated chicken breast, lettuce and mayo on toasted bread.", FOOD, "9.50", True),
-    ("Spaghetti Carbonara", "Spaghetti with egg, pecorino, black pepper and crispy guanciale.", FOOD, "12.00", True),
-    ("Grilled Salmon", "Atlantic salmon fillet with lemon butter and seasonal vegetables.", FOOD, "16.50", False),  # sold out
-    ("Caesar Salad", "Romaine, parmesan, croutons and Caesar dressing.", FOOD, "8.50", True),
+    # side dishes
+    ("Garlic Bread", "Toasted ciabatta with garlic butter and parsley.", SIDE, "3.50", True),
+    ("Crispy Calamari", "Lightly fried squid rings with lemon aioli.", SIDE, "7.50", True),
+    ("French Fries", "Skin-on fries with sea salt.", SIDE, "3.50", True),
+    # main dishes: pizza
+    ("Margherita Pizza", "Tomato, mozzarella and fresh basil.", MAIN, "9.99", True),
+    ("Pepperoni Pizza", "Tomato, mozzarella and spicy pepperoni.", MAIN, "11.50", True),
+    # main dishes
+    ("Classic Cheeseburger", "Beef patty, cheddar, pickles and house sauce in a brioche bun.", MAIN, "10.50", True),
+    ("Grilled Chicken Sandwich", "Marinated chicken breast, lettuce and mayo on toasted bread.", MAIN, "9.50", True),
+    ("Spaghetti Carbonara", "Spaghetti with egg, pecorino, black pepper and crispy guanciale.", MAIN, "12.00", True),
+    ("Grilled Salmon", "Atlantic salmon fillet with lemon butter and seasonal vegetables.", MAIN, "16.50", False),  # sold out
+    ("Caesar Salad", "Romaine, parmesan, croutons and Caesar dressing.", MAIN, "8.50", True),
     # desserts
-    ("Chocolate Brownie", "Warm chocolate brownie with vanilla ice cream.", FOOD, "5.50", True),
-    ("Tiramisu", "Espresso-soaked sponge with mascarpone cream.", FOOD, "6.50", True),
+    ("Chocolate Brownie", "Warm chocolate brownie with vanilla ice cream.", DESSERT, "5.50", True),
+    ("Tiramisu", "Espresso-soaked sponge with mascarpone cream.", DESSERT, "6.50", True),
     # hot drinks
-    ("Espresso", "Single shot of our house blend.", DRINK, "2.50", True),
-    ("Cappuccino", "Espresso with steamed milk and foam.", DRINK, "3.50", True),
-    ("Hot Chocolate", "Rich dark chocolate with steamed milk.", DRINK, "3.75", True),
-    # cold drinks
-    ("Iced Latte", "Espresso over ice with cold milk.", DRINK, "4.00", True),
-    ("Fresh Lemonade", "Squeezed lemons, mint and a little sugar.", DRINK, "3.50", True),
-    ("Orange Juice", "Freshly squeezed orange juice.", DRINK, "3.75", True),
-    ("Cola", "Classic cola, 330 ml.", DRINK, "2.50", True),
-    ("Sparkling Water", "Chilled sparkling mineral water, 500 ml.", DRINK, "2.00", True),
+    ("Espresso", "Single shot of our house blend.", HOT, "2.50", True),
+    ("Cappuccino", "Espresso with steamed milk and foam.", HOT, "3.50", True),
+    ("Hot Chocolate", "Rich dark chocolate with steamed milk.", HOT, "3.75", True),
+    # cold drinks and soft drinks
+    ("Iced Latte", "Espresso over ice with cold milk.", COLD, "4.00", True),
+    ("Fresh Lemonade", "Squeezed lemons, mint and a little sugar.", COLD, "3.50", True),
+    ("Orange Juice", "Freshly squeezed orange juice.", COLD, "3.75", True),
+    ("Cola", "Classic cola, 330 ml.", SOFT, "2.50", True),
+    ("Sparkling Water", "Chilled sparkling mineral water, 500 ml.", SOFT, "2.00", True),
 ]
 
 # ---------------------------------------------------------------- coupons

@@ -70,7 +70,7 @@ TOKEN=$(curl -s -X POST $B/auth/login -H "$J" -d '{"email":"test@example.com","p
 curl -s $B/users/me -H "Authorization: Bearer $TOKEN"
 
 # menu
-curl -s "$B/menu"; curl -s "$B/menu?category=drink"; curl -s "$B/menu?search=pizza"; curl -s $B/menu/4
+curl -s "$B/menu"; curl -s "$B/menu?category=hot_drink"; curl -s "$B/menu?search=pizza"; curl -s $B/menu/4
 
 # cart and order
 curl -s -X POST $B/cart/items -H "$J" -H "Authorization: Bearer $TOKEN" -d '{"menu_item_id":4,"quantity":2,"customization_notes":"no onions"}'
@@ -111,7 +111,7 @@ The full list with parameters and request bodies is in [API.md](API.md). Summary
 |-----------|---------------------------------------------------------------------------------------------|------------------------|
 | Auth      | `POST /auth/register`, `/auth/login`, `/auth/forgot-password`, `/auth/reset-password`        | anyone                 |
 | Profile   | `GET`, `PATCH /users/me`                                                                    | logged in              |
-| Menu      | `GET /menu` (`category`, `search`, `available`), `GET /menu/{id}`                           | anyone                 |
+| Menu      | `GET /menu` (`category`: main_dish, side_dish, dessert, soft_drink, hot_drink, cold_drink; `search`, `available`), `GET /menu/{id}`                           | anyone                 |
 | Menu      | `POST /menu`, `PATCH`, `DELETE /menu/{id}`, `POST`, `DELETE /menu/{id}/image`               | admin                  |
 | Reviews   | `GET`, `POST /menu/{id}/reviews`, `PATCH`, `DELETE /reviews/{id}`                           | read: anyone; write: logged in |
 | Cart      | `GET`, `DELETE /cart`, `POST /cart/items`, `PATCH`, `DELETE /cart/items/{id}`               | logged in              |

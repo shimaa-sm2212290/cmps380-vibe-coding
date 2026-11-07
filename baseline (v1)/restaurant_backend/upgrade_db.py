@@ -8,6 +8,10 @@ It is safe to run again at any time; it only changes what is out of date:
 
 * users get an `is_active` column (needed to disable accounts). Existing
   users stay active; nothing is lost.
+* menu items with the old "food" / "drink" category are moved into the six new
+  categories (main_dish, side_dish, dessert, soft_drink, hot_drink, cold_drink).
+  The demo menu is sorted automatically; other items get a default (main_dish
+  for food, soft_drink for drinks) and are listed so you can check them.
 * The orders tables gained new columns in the cart update. If your database
   still has the old (always empty) orders tables they are rebuilt. If they
   contain orders in the old format the script stops without changing anything.
@@ -18,6 +22,7 @@ from sqlalchemy import inspect, text
 
 from app import models
 from app.database import Base, engine
+from app.legacy import upgrade_menu_categories
 
 
 def main() -> None:
@@ -54,6 +59,16 @@ def main() -> None:
         models.OrderItem.__table__.drop(engine, checkfirst=True)
         models.Order.__table__.drop(engine, checkfirst=True)
         print("Rebuilt the (empty) orders tables with the new columns.")
+
+    # --- menu categories (food/drink -> six categories) ---
+    review = upgrade_menu_categories(engine)
+    if "menu_items" in tables:
+        print("Menu categories are up to date.")
+    if review:
+        print("These items were not in the demo menu, so they got a default category.")
+        print("Check them and change them if needed (PATCH /menu/{id}):")
+        for name in review:
+            print(f"  - {name}")
 
     Base.metadata.create_all(bind=engine)  # also creates any missing tables
     print("Database is up to date.")
