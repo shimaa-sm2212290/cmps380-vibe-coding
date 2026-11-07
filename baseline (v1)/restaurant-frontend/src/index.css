@@ -632,3 +632,32 @@ button:disabled {
 .button-danger:hover {
   background: #991b1b;
 }
+
+/* ---- Staff page ---- */
+.staff-order {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.staff-order-items {
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+.staff-order-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.staff-order .status {
+  margin: 0;
+}
