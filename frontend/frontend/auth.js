@@ -1,3 +1,5 @@
+import { queueToast } from "./toast.js";
+
 // Session storage: token + user in localStorage.
 
 const TOKEN_KEY = "auth_token";
@@ -5,6 +7,9 @@ const USER_KEY = "auth_user";
 
 // Last known cart item count (written by cart.js, cleared with the session).
 export const CART_COUNT_KEY = "cart_count";
+
+// Coupon code applied on the cart page, reused at checkout (cleared with the session).
+export const COUPON_KEY = "cart_coupon";
 
 export const LOGIN_PAGE = "login.html";
 const AUTH_PAGES = [LOGIN_PAGE, "register.html"];
@@ -60,6 +65,7 @@ export function clearSession() {
   safeRemove(TOKEN_KEY);
   safeRemove(USER_KEY);
   safeRemove(CART_COUNT_KEY);
+  safeRemove(COUPON_KEY);
 }
 
 export function isLoggedIn() {
@@ -78,8 +84,9 @@ export function loginUrl(returnTo) {
  * Send the user to the login page. By default the current page (with its query
  * string) is passed along so login can bring them back.
  */
-export function redirectToLogin({ returnTo = true } = {}) {
+export function redirectToLogin({ returnTo = true, message } = {}) {
   if (AUTH_PAGES.includes(currentPage())) return; // avoid a redirect loop
+  if (message) queueToast(message, "info"); // shown on the login page
   const back = returnTo ? currentPage() + window.location.search : null;
   window.location.replace(loginUrl(back));
 }
@@ -98,7 +105,7 @@ export function getNextPage() {
 // Call at the top of any page that requires a session.
 export function requireAuth() {
   if (!isLoggedIn()) {
-    redirectToLogin();
+    redirectToLogin({ message: "Please log in to continue." });
     return false;
   }
   return true;
@@ -106,5 +113,5 @@ export function requireAuth() {
 
 export function logout() {
   clearSession();
-  redirectToLogin({ returnTo: false });
+  redirectToLogin({ returnTo: false, message: "You've been logged out." });
 }

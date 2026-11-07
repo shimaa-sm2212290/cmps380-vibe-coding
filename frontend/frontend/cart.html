@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cart</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar" id="site-nav"></header>
+
+  <main class="content">
+    <h1 id="cart-heading" tabindex="-1">Cart</h1>
+
+    <p id="cart-status" class="muted is-loading" role="status" aria-live="polite">Loading your cart…</p>
+
+    <div id="cart-alert" class="notice notice--warn" role="alert" hidden></div>
+
+    <div id="order-error" class="notice notice--error" role="alert" hidden></div>
+
+    <div id="cart-empty" class="empty-state" hidden>
+      <p class="empty-state__title">Your cart is empty</p>
+      <p class="muted">Add something from the menu and it will show up here.</p>
+      <a class="btn" href="menu.html">Browse the menu</a>
+    </div>
+
+    <div id="cart" class="cart" hidden>
+      <section class="cart__items" aria-label="Items in your cart">
+        <ul id="cart-lines" class="cart-lines"></ul>
+        <button type="button" id="clear-btn" class="btn btn--quiet">Clear cart</button>
+      </section>
+
+      <aside class="summary" aria-labelledby="summary-title">
+        <h2 id="summary-title">Summary</h2>
+
+        <form id="coupon-form" class="coupon" novalidate>
+          <label class="field__label" for="coupon-code">Coupon code</label>
+          <div class="coupon__row">
+            <input type="text" id="coupon-code" name="coupon" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button type="submit" class="btn btn--quiet" id="coupon-btn">Apply</button>
+          </div>
+        </form>
+
+        <div id="coupon-applied" class="coupon__applied" hidden>
+          <span id="coupon-applied-text"></span>
+          <button type="button" id="coupon-remove" class="btn btn--quiet">Remove</button>
+        </div>
+
+        <p id="coupon-msg" class="coupon__msg" role="status" hidden></p>
+
+        <dl class="totals">
+          <div class="totals__row"><dt>Subtotal</dt><dd id="subtotal"></dd></div>
+          <div class="totals__row" id="discount-row" hidden><dt>Discount</dt><dd id="discount"></dd></div>
+          <div class="totals__row totals__row--total"><dt>Total</dt><dd id="total"></dd></div>
+        </dl>
+
+        <button type="button" class="btn btn--block" id="place-order">Place order</button>
+
+        <p id="cart-error" class="form__error" role="alert" hidden></p>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module" src="js/cart-page.js"></script>
+</body>
+</html>
