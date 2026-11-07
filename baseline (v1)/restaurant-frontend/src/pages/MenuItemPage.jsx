@@ -1,3 +1,4 @@
+import { categoryLabel } from "../utils/categories";
 import ErrorMessage from "../components/ErrorMessage";
 import Spinner from "../components/Spinner";
 import { useEffect, useState } from "react";
@@ -65,7 +66,7 @@ export default function MenuItemPage() {
                 {item.price.toFixed(2)}
               </p>
               <p>
-                <span className="badge">{item.category}</span>{" "}
+                <span className="badge">{categoryLabel(item.category)}</span>{" "}
                 <span className="rating">{ratingText(item)}</span>
               </p>
               <p>{item.description || "No description."}</p>

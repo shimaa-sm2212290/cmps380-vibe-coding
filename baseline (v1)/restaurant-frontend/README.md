@@ -52,6 +52,7 @@ restaurant-frontend/
     │   ├── config.js       (API base URL: the ONE place to change it)
     │   └── client.js       (axios instance used by every page)
     ├── utils/format.js     (rating and date text)
+    ├── utils/categories.js (the six menu categories: backend value + label)
     ├── context/
     │   ├── AuthContext.js, useAuth.js  (useAuth() gives user, login, register, logout)
     │   ├── AuthProvider.jsx (keeps the logged-in user, saves the token)
@@ -71,7 +72,7 @@ restaurant-frontend/
     │   └── MenuItemCard.jsx (clickable card)
     └── pages/
         ├── HomePage.jsx    (hero, popular items from GET /menu, Food / Drinks category cards)
-        ├── MenuPage.jsx    (working: grid, search box, category filter)
+        ├── MenuPage.jsx    (working: grid, search box, category buttons)
         ├── MenuItemPage.jsx (item details, reviews, add to cart, review form; address /menu/:id)
         ├── LoginPage.jsx   (working)
         ├── RegisterPage.jsx (working)

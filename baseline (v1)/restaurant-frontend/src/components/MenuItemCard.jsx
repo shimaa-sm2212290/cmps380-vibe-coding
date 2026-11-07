@@ -1,3 +1,4 @@
+import { categoryLabel } from "../utils/categories";
 import { Link, useLocation } from "react-router-dom";
 import { CURRENCY } from "../api/config";
 import { ratingText } from "../utils/format";
@@ -30,7 +31,7 @@ export default function MenuItemCard({ item }) {
           <p className="muted card-description">{item.description || "No description."}</p>
 
           <div className="card-footer">
-            <span className="badge">{item.category}</span>
+            <span className="badge">{categoryLabel(item.category)}</span>
             <span className="rating">{ratingText(item)}</span>
           </div>
 

@@ -5,13 +5,9 @@ import ErrorMessage from "../components/ErrorMessage";
 import Logo from "../components/Logo";
 import MenuItemCard from "../components/MenuItemCard";
 import Spinner from "../components/Spinner";
+import { CATEGORIES } from "../utils/categories";
 
 const FEATURED_COUNT = 4;
-
-const CATEGORIES = [
-  { value: "food", title: "Food", text: "Starters, mains and desserts", icon: "🍽️" },
-  { value: "drink", title: "Drinks", text: "Cold drinks, coffee and more", icon: "🥤" },
-];
 
 // The most reviewed and best rated items first
 function pickFeatured(items) {
@@ -85,7 +81,7 @@ export default function HomePage() {
                 {c.icon}
               </span>
               <span>
-                <strong>{c.title}</strong>
+                <strong>{c.label}</strong>
                 <span className="muted category-text">{c.text}</span>
               </span>
             </Link>

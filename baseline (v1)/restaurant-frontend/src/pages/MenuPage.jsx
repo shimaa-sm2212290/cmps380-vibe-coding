@@ -1,3 +1,4 @@
+import { CATEGORIES, categoryLabel, isCategory } from "../utils/categories";
 import ErrorMessage from "../components/ErrorMessage";
 import Spinner from "../components/Spinner";
 import { useEffect, useState } from "react";
@@ -7,10 +8,12 @@ import MenuItemCard from "../components/MenuItemCard";
 
 export default function MenuPage() {
   const [items, setItems] = useState([]);
-  // Filters live in the address (?category=food&search=cola), so going back from a
+  // Filters live in the address (?category=hot_drink&search=cola), so going back from a
   // detail page keeps them.
   const [searchParams, setSearchParams] = useSearchParams();
-  const category = searchParams.get("category") || ""; // "" = all, "food" or "drink"
+  // "" = all, otherwise one of the six category values (anything else counts as "all")
+  const categoryParam = searchParams.get("category") || "";
+  const category = isCategory(categoryParam) ? categoryParam : "";
   const search = searchParams.get("search") || "";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -65,17 +68,37 @@ export default function MenuPage() {
           value={search}
           onChange={(event) => updateFilter("search", event.target.value)}
         />
-        <select value={category} onChange={(event) => updateFilter("category", event.target.value)}>
-          <option value="">All categories</option>
-          <option value="food">Food</option>
-          <option value="drink">Drinks</option>
-        </select>
+      </div>
+
+      <div className="chips" role="group" aria-label="Filter by category">
+        <button
+          type="button"
+          className={category === "" ? "chip chip-active" : "chip"}
+          aria-pressed={category === ""}
+          onClick={() => updateFilter("category", "")}
+        >
+          All
+        </button>
+        {CATEGORIES.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            className={category === c.value ? "chip chip-active" : "chip"}
+            aria-pressed={category === c.value}
+            onClick={() => updateFilter("category", c.value)}
+          >
+            {c.label}
+          </button>
+        ))}
       </div>
 
       <ErrorMessage message={error} onRetry={() => setReload((n) => n + 1)} />
       {loading && !error && <Spinner label="Loading the menu…" />}
       {!loading && !error && items.length === 0 && (
-        <p className="muted">No menu items found.</p>
+        <p className="muted">
+          No items found{category ? ` in ${categoryLabel(category)}` : ""}
+          {search.trim() ? ` for “${search.trim()}”` : ""}.
+        </p>
       )}
 
       <div className="grid">
