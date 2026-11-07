@@ -60,6 +60,7 @@ restaurant-frontend/
     │   ├── Layout.jsx      (navigation bar + page area)
     │   ├── Navbar.jsx      (links change with login state; Log out button)
     │   ├── AddToCartForm.jsx (quantity + notes -> POST /cart/items)
+    │   ├── StatusBadge.jsx (coloured order status)
     │   ├── ReviewForm.jsx  (stars + comment -> POST /menu/{id}/reviews)
     │   ├── ProtectedRoute.jsx (login / role check for a page)
     │   ├── ApiStatus.jsx   (shows whether the backend can be reached)
@@ -71,8 +72,8 @@ restaurant-frontend/
         ├── LoginPage.jsx   (working)
         ├── RegisterPage.jsx (working)
         ├── CartPage.jsx    (working: lines, quantity, coupon, Place order)
-        ├── OrderPage.jsx   (one order, address /orders/:id)
-        ├── OrdersPage.jsx  (placeholder)
+        ├── OrderPage.jsx   (one order, live status every 5 s, Cancel while pending; /orders/:id)
+        ├── OrdersPage.jsx  (working: list of my orders)
         └── NotFoundPage.jsx
 ```
 

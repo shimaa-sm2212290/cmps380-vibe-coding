@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import api, { getErrorMessage } from "../api/client";
+import StatusBadge from "../components/StatusBadge";
 import { formatDateTime, money } from "../utils/format";
+
+const POLL_INTERVAL_MS = 5000;
+// the order will not change any more, so there is no need to keep asking
+const FINAL_STATUSES = ["completed", "cancelled"];
 
 export default function OrderPage() {
   const { id } = useParams();
@@ -9,7 +14,14 @@ export default function OrderPage() {
   const justPlaced = Boolean(location.state?.justPlaced);
   // The result is stored with the id it belongs to, so an old order is never shown for a new address.
   const [result, setResult] = useState({ id: null, order: null, error: "", notFound: false });
+  const [liveStatus, setLiveStatus] = useState(null); // { id, status }
+  const [pollFailed, setPollFailed] = useState(false);
 
+  const [confirming, setConfirming] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+
+  // 1. Load the whole order once
   useEffect(() => {
     const controller = new AbortController();
     api
@@ -25,25 +37,83 @@ export default function OrderPage() {
   }, [id]);
 
   const loading = result.id !== id;
-  const { order, error, notFound } = result;
+  const order = loading ? null : result.order;
+  const status = liveStatus?.id === id ? liveStatus.status : order?.status;
+  const orderLoaded = Boolean(order);
+  const isFinal = FINAL_STATUSES.includes(status);
+
+  // 2. Ask for the status every few seconds until the order is completed or cancelled
+  useEffect(() => {
+    if (!orderLoaded || isFinal) return undefined;
+    const controller = new AbortController();
+
+    const timer = setInterval(() => {
+      if (document.hidden) return; // nobody is looking: wait
+      api
+        .get(`/orders/${encodeURIComponent(id)}/status`, { signal: controller.signal })
+        .then((res) => {
+          setLiveStatus({ id, status: res.data.status });
+          setPollFailed(false);
+        })
+        .catch((err) => {
+          if (!controller.signal.aborted && err.response?.status !== 401) setPollFailed(true);
+        });
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+    };
+  }, [id, orderLoaded, isFinal]);
+
+  async function cancelOrder() {
+    setCancelError("");
+    setCancelling(true);
+    try {
+      const res = await api.post(`/orders/${encodeURIComponent(id)}/cancel`);
+      setResult({ id, order: res.data, error: "", notFound: false });
+      setLiveStatus({ id, status: res.data.status });
+      setConfirming(false);
+    } catch (err) {
+      setCancelError(getErrorMessage(err));
+      setConfirming(false);
+      // staff may have started the order in the meantime: show the real status
+      api
+        .get(`/orders/${encodeURIComponent(id)}/status`)
+        .then((res) => setLiveStatus({ id, status: res.data.status }))
+        .catch(() => {});
+    } finally {
+      setCancelling(false);
+    }
+  }
 
   return (
     <section>
-      {loading && <p className="muted">Loading the order…</p>}
-      {!loading && error && <p className="status status-error">✗ {error}</p>}
-      {!loading && notFound && <p className="muted">This order does not exist.</p>}
+      <p>
+        <Link to="/orders">← My orders</Link>
+      </p>
 
-      {!loading && order && (
+      {loading && <p className="muted">Loading the order…</p>}
+      {!loading && result.error && <p className="status status-error">✗ {result.error}</p>}
+      {!loading && result.notFound && <p className="muted">This order does not exist.</p>}
+
+      {order && (
         <>
           {justPlaced && (
             <p className="status status-ok">✓ Thank you! Your order has been placed.</p>
           )}
 
           <h1>Order #{order.id}</h1>
-          <p>
-            <span className={`badge status-${order.status}`}>{order.status}</span>{" "}
+          <p className="order-status" aria-live="polite">
+            <StatusBadge status={status} />{" "}
             <span className="muted">Placed {formatDateTime(order.created_at)}</span>
           </p>
+          {!isFinal && !pollFailed && (
+            <p className="muted live-note">The status updates by itself.</p>
+          )}
+          {pollFailed && (
+            <p className="muted live-note">Cannot refresh the status right now. Trying again…</p>
+          )}
 
           <ul className="cart-lines">
             {order.items.map((line) => (
@@ -77,12 +147,45 @@ export default function OrderPage() {
               <dd>{money(order.total_price)}</dd>
             </div>
           </dl>
+
+          {cancelError && <p className="status status-error">✗ {cancelError}</p>}
+
+          {/* Only while the order is still pending (staff has not started it) */}
+          {status === "pending" && (
+            <div className="cart-actions">
+              {!confirming ? (
+                <button
+                  type="button"
+                  className="button button-danger"
+                  onClick={() => setConfirming(true)}
+                >
+                  Cancel order
+                </button>
+              ) : (
+                <>
+                  <span>Cancel this order?</span>
+                  <button
+                    type="button"
+                    className="button button-danger"
+                    onClick={cancelOrder}
+                    disabled={cancelling}
+                  >
+                    {cancelling ? "Cancelling…" : "Yes, cancel it"}
+                  </button>
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => setConfirming(false)}
+                    disabled={cancelling}
+                  >
+                    Keep my order
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </>
       )}
-
-      <p>
-        <Link to="/menu">← Back to the menu</Link>
-      </p>
     </section>
   );
 }
