@@ -1,4 +1,5 @@
 import { getToken, clearSession, redirectToLogin } from "./auth.js";
+import { setServerReachable } from "./connection.js";
 
 export const API_BASE = "http://127.0.0.1:8000";
 
@@ -41,7 +42,7 @@ async function parseBody(response) {
  *
  * @param {string} method  HTTP method ("GET", "POST", ...)
  * @param {string} path    Path starting with "/", e.g. "/transactions"
- * @param {object} [body]  Sent as JSON when defined
+ * @param {object|FormData} [body]  Sent as JSON when defined (FormData is sent as multipart)
  * @param {object} [options]
  * @param {object} [options.query]          Query-string params (null/undefined skipped)
  * @param {object} [options.headers]        Extra headers
@@ -65,8 +66,11 @@ export async function request(method, path, body, options = {}) {
     if (qs) url += (url.includes("?") ? "&" : "?") + qs;
   }
 
+  // FormData (file uploads) goes out as-is: the browser sets the multipart boundary itself.
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+
   const headers = { Accept: "application/json", ...extraHeaders };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
 
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -76,13 +80,16 @@ export async function request(method, path, body, options = {}) {
     response = await fetch(url, {
       method: method.toUpperCase(),
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       signal,
     });
   } catch (err) {
     if (err.name === "AbortError") throw err;
+    setServerReachable(false); // shows the "can't reach the server" banner
     throw new ApiError("Cannot reach the server. Check your connection and try again.", 0, null);
   }
+
+  setServerReachable(true); // any answer, even an error, means the server is there
 
   const data = await parseBody(response);
 
@@ -92,7 +99,7 @@ export async function request(method, path, body, options = {}) {
 
     if (response.status === 401 && redirectOn401) {
       clearSession();
-      redirectToLogin();
+      redirectToLogin({ message: token ? "Your session has expired. Please log in again." : "Please log in to continue." });
     }
     throw new ApiError(message, response.status, detail);
   }
