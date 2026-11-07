@@ -22,3 +22,11 @@ export function setBusy(form, busy, busyLabel) {
     button.textContent = button.dataset.label;
   }
 }
+
+// A status line. Text that ends with "…" is shown with a spinner (see .is-loading in the CSS),
+// so every "Loading…" message looks the same.
+export function setStatus(el, text) {
+  const value = text ?? "";
+  el.textContent = value;
+  el.classList.toggle("is-loading", /…$/.test(value));
+}
