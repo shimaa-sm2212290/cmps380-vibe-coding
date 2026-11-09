@@ -3,9 +3,11 @@ import UsersAdmin from "../components/admin/UsersAdmin";
 import CouponsAdmin from "../components/admin/CouponsAdmin";
 import SalesAdmin from "../components/admin/SalesAdmin";
 import MenuAdmin from "../components/admin/MenuAdmin";
+import OrdersAdmin from "../components/admin/OrdersAdmin";
 
 const TABS = [
   { id: "users", label: "Users", Component: UsersAdmin },
+  { id: "orders", label: "Orders", Component: OrdersAdmin },
   { id: "coupons", label: "Coupons", Component: CouponsAdmin },
   { id: "sales", label: "Sales", Component: SalesAdmin },
   { id: "menu", label: "Menu", Component: MenuAdmin },

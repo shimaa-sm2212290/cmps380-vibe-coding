@@ -1257,3 +1257,95 @@ h2 {
     height: 64px;
   }
 }
+
+/* ---- Checkout form and delivery details ---- */
+.checkout {
+  margin-top: 20px;
+}
+
+.checkout .cart-actions {
+  margin-bottom: 0;
+}
+
+.radio-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+.radio-group legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.radio-option {
+  display: inline-flex;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400 !important;
+  cursor: pointer;
+}
+
+.field-error {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--error);
+}
+
+.delivery-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #f4efe8;
+}
+
+.delivery-details div {
+  display: flex;
+  gap: 12px;
+}
+
+.delivery-details dt {
+  flex: 0 0 120px;
+  color: var(--muted);
+}
+
+.delivery-details dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.staff-order .delivery-details {
+  margin-bottom: 0;
+}
+
+@media (max-width: 520px) {
+  .delivery-details div {
+    flex-direction: column;
+    gap: 0;
+  }
+  .delivery-details dt {
+    flex: none;
+    font-size: 0.85rem;
+  }
+}
+
+/* five admin tabs do not fit a phone: let the row scroll sideways inside itself */
+.tabs {
+  overflow-x: auto;
+}
+
+.tab {
+  flex: none;
+}

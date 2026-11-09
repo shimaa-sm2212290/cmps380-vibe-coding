@@ -1,3 +1,4 @@
+import DeliveryDetails from "../components/DeliveryDetails";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api, { getErrorMessage } from "../api/client";
@@ -174,6 +175,8 @@ export default function StaffOrdersPage() {
                   </li>
                 ))}
               </ul>
+
+              <DeliveryDetails order={order} />
 
               <div className="staff-order-footer">
                 <strong>

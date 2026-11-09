@@ -1,3 +1,4 @@
+import DeliveryDetails from "../components/DeliveryDetails";
 import ErrorMessage from "../components/ErrorMessage";
 import Spinner from "../components/Spinner";
 import { useEffect, useState } from "react";
@@ -141,6 +142,9 @@ export default function OrderPage() {
               </li>
             ))}
           </ul>
+
+          <h2>Delivery</h2>
+          <DeliveryDetails order={order} />
 
           <dl className="totals panel">
             <div>

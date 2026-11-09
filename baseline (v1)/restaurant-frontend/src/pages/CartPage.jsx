@@ -1,3 +1,4 @@
+import { PAYMENT_METHODS, isValidAddress, isValidPhone } from "../utils/orders";
 import ErrorMessage from "../components/ErrorMessage";
 import Spinner from "../components/Spinner";
 import { useCallback, useEffect, useState } from "react";
@@ -21,6 +22,11 @@ export default function CartPage() {
 
   const [placing, setPlacing] = useState(false);
   const [orderError, setOrderError] = useState("");
+
+  // checkout details: all three are required
+  const [address, setAddress] = useState("");
+  const [phone, setPhone] = useState("");
+  const [payment, setPayment] = useState(""); // "cash" or "card"
 
   // Load the cart. With a coupon code the server also calculates the discount.
   const loadCart = useCallback(async (code) => {
@@ -109,12 +115,19 @@ export default function CartPage() {
     }
   }
 
-  async function placeOrder() {
+  async function placeOrder(e) {
+    e.preventDefault();
+    if (!detailsValid) return;
     setOrderError("");
     setPlacing(true);
     try {
       const code = couponInput.trim();
-      const res = await api.post("/orders", code ? { coupon_code: code } : {});
+      const res = await api.post("/orders", {
+        delivery_address: address.trim(),
+        contact_phone: phone.trim(),
+        payment_method: payment,
+        ...(code ? { coupon_code: code } : {}),
+      });
       // success: empty the cart view and show the new order
       setCart({ items: [], item_count: 0, subtotal: 0, coupon_code: null, discount_amount: 0, total: 0 });
       setCouponInput("");
@@ -161,6 +174,7 @@ export default function CartPage() {
   }
 
   const hasUnavailable = cart.items.some((line) => !line.menu_item.available);
+  const detailsValid = isValidAddress(address) && isValidPhone(phone) && payment !== "";
 
   return (
     <section>
@@ -261,26 +275,82 @@ export default function CartPage() {
         </div>
       </dl>
 
-      {orderError && <p role="alert" className="status status-error">✗ {orderError}</p>}
+      <form className="form panel checkout" onSubmit={placeOrder}>
+        <h2>Delivery details</h2>
 
-      <div className="cart-actions">
-        <button
-          type="button"
-          className="button"
-          onClick={placeOrder}
-          disabled={placing || busy || hasUnavailable}
-        >
-          {placing ? "Placing order…" : "Place order"}
-        </button>
-        <button
-          type="button"
-          className="link-button"
-          onClick={clearCart}
-          disabled={placing || busy}
-        >
-          Empty cart
-        </button>
-      </div>
+        <label>
+          Delivery address
+          <textarea
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            rows={2}
+            minLength={5}
+            maxLength={500}
+            autoComplete="street-address"
+            placeholder="Street, building, apartment, area"
+            required
+          />
+        </label>
+
+        <label>
+          Contact phone number
+          <input
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={30}
+            placeholder="+974 5551 0001"
+            required
+          />
+          {phone.trim() !== "" && !isValidPhone(phone) && (
+            <span className="field-error">Enter a phone number with 7 to 15 digits.</span>
+          )}
+        </label>
+
+        <fieldset className="radio-group">
+          <legend>Payment method</legend>
+          {PAYMENT_METHODS.map((m) => (
+            <label key={m.value} className="radio-option">
+              <input
+                type="radio"
+                name="payment_method"
+                value={m.value}
+                checked={payment === m.value}
+                onChange={() => setPayment(m.value)}
+                required
+              />
+              {m.label}
+            </label>
+          ))}
+        </fieldset>
+
+        {orderError && <p role="alert" className="status status-error">✗ {orderError}</p>}
+        {!detailsValid && !hasUnavailable && (
+          <p className="muted live-note">
+            Fill in the address, phone number and payment method to place your order.
+          </p>
+        )}
+
+        <div className="cart-actions">
+          <button
+            type="submit"
+            className="button"
+            disabled={placing || busy || hasUnavailable || !detailsValid}
+          >
+            {placing ? "Placing order…" : "Place order"}
+          </button>
+          <button
+            type="button"
+            className="link-button"
+            onClick={clearCart}
+            disabled={placing || busy}
+          >
+            Empty cart
+          </button>
+        </div>
+      </form>
     </section>
   );
 }
