@@ -1462,3 +1462,32 @@ h2 {
     flex-direction: column;
   }
 }
+
+/* ---- Your own review: show, edit, delete ---- */
+.my-review p {
+  margin: 8px 0 0;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.badge-you {
+  margin-left: 6px;
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.button-secondary {
+  background: var(--surface);
+  color: var(--accent-dark);
+  border: 1px solid var(--border);
+}
+
+.button-secondary:hover {
+  background: var(--bg);
+}

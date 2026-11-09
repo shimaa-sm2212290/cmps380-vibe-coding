@@ -1,8 +1,10 @@
 import { useState } from "react";
 import api, { getErrorMessage } from "../api/client";
+import StarPicker from "./StarPicker";
 
 const MAX_COMMENT = 1000;
 
+// Form for a NEW review. A customer who already reviewed the item sees MyReview instead.
 export default function ReviewForm({ itemId, onSubmitted }) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
@@ -30,6 +32,9 @@ export default function ReviewForm({ itemId, onSubmitted }) {
       onSubmitted();
     } catch (err) {
       setError(getErrorMessage(err));
+      // 409 = the item was already reviewed (for example in another tab):
+      // reload so the page switches to "edit your review"
+      if (err.response?.status === 409) onSubmitted();
     } finally {
       setSubmitting(false);
     }
@@ -39,21 +44,7 @@ export default function ReviewForm({ itemId, onSubmitted }) {
     <form className="form panel" onSubmit={handleSubmit}>
       <h2>Leave a review</h2>
 
-      <div className="star-picker" role="radiogroup" aria-label="Rating">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={rating === n}
-            aria-label={`${n} star${n > 1 ? "s" : ""}`}
-            className={n <= rating ? "star star-on" : "star"}
-            onClick={() => setRating(n)}
-          >
-            ★
-          </button>
-        ))}
-      </div>
+      <StarPicker value={rating} onChange={setRating} disabled={submitting} />
 
       <label>
         Comment (optional)

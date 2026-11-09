@@ -6,9 +6,26 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import api, { getErrorMessage } from "../api/client";
 import { CURRENCY } from "../api/config";
 import AddToCartForm from "../components/AddToCartForm";
+import MyReview from "../components/MyReview";
 import ReviewForm from "../components/ReviewForm";
 import { useAuth } from "../context/useAuth";
 import { formatDate, ratingText } from "../utils/format";
+
+const PAGE_SIZE = 100; // the most reviews GET /menu/{id}/reviews returns per request
+
+// The item details only carry the newest few reviews. If the customer's own review
+// is older than that, page through the full list until it turns up.
+async function findReviewByUser(itemId, userId, signal) {
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const res = await api.get(`/menu/${itemId}/reviews`, {
+      params: { limit: PAGE_SIZE, offset },
+      signal,
+    });
+    const found = res.data.find((r) => r.reviewer.id === userId);
+    if (found) return found;
+    if (res.data.length < PAGE_SIZE) return null;
+  }
+}
 
 export default function MenuItemPage() {
   const { id } = useParams();
@@ -39,6 +56,39 @@ export default function MenuItemPage() {
   const { item, error, notFound } = loading
     ? { item: null, error: "", notFound: false }
     : result;
+
+  // ---- the logged-in customer's own review of this item (if any) ----
+  const inList = item && user ? item.reviews.find((r) => r.reviewer.id === user.id) : null;
+  // not among the newest reviews, but the item has more reviews than are listed
+  const needLookup = Boolean(item && user && !inList && item.review_count > item.reviews.length);
+  const userId = user?.id;
+  const scope = `${id}:${userId}`; // which item and which customer a lookup result belongs to
+  const [lookup, setLookup] = useState({ scope: null, key: null, review: null, error: "" });
+
+  useEffect(() => {
+    if (!needLookup) return undefined;
+    const key = `${scope}:${reloadCount}`;
+    const controller = new AbortController();
+    findReviewByUser(id, userId, controller.signal)
+      .then((review) => setLookup({ scope, key, review, error: "" }))
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setLookup({ scope, key, review: null, error: getErrorMessage(err) });
+      });
+    return () => controller.abort();
+  }, [needLookup, scope, id, userId, reloadCount]);
+
+  // During a refresh the last result stays on screen, so the review does not flash away.
+  const lookupCurrent = needLookup && lookup.scope === scope;
+  const lookupFresh = lookupCurrent && lookup.key === `${scope}:${reloadCount}`;
+  const lookingUp = needLookup && (!lookupCurrent || (!lookupFresh && Boolean(lookup.error)));
+  const lookupError = lookupFresh ? lookup.error : "";
+  const myReview = inList || (lookupCurrent ? lookup.review : null);
+  const reload = (removed = false) => {
+    // a deleted review must not linger from the previous result
+    if (removed === true) setLookup({ scope: null, key: null, review: null, error: "" });
+    setReloadCount((c) => c + 1);
+  };
 
   return (
     <section>
@@ -84,12 +134,18 @@ export default function MenuItemPage() {
             <ul className="reviews">
               {item.reviews.map((review) => (
                 <li key={review.id}>
-                  <strong>{review.reviewer.name}</strong>{" "}
+                  <strong>{review.reviewer.name}</strong>
+                  {user && review.reviewer.id === user.id && (
+                    <span className="badge badge-you">You</span>
+                  )}{" "}
                   <span className="rating">
                     {"★".repeat(review.rating)}
                     {"☆".repeat(5 - review.rating)}
                   </span>{" "}
-                  <span className="muted">{formatDate(review.created_at)}</span>
+                  <span className="muted">
+                    {formatDate(review.created_at)}
+                    {review.updated_at ? " (edited)" : ""}
+                  </span>
                   {review.comment && <p>{review.comment}</p>}
                 </li>
               ))}
@@ -97,7 +153,15 @@ export default function MenuItemPage() {
           )}
 
           {user ? (
-            <ReviewForm itemId={item.id} onSubmitted={() => setReloadCount((c) => c + 1)} />
+            lookingUp ? (
+              <Spinner label="Checking your review…" />
+            ) : lookupError ? (
+              <ErrorMessage message={lookupError} onRetry={() => reload()} />
+            ) : myReview ? (
+              <MyReview key={myReview.id} review={myReview} onChanged={reload} />
+            ) : (
+              <ReviewForm itemId={item.id} onSubmitted={() => reload()} />
+            )
           ) : (
             <p className="muted">
               <Link to="/login">Log in</Link> to leave a review.
