@@ -23,7 +23,7 @@ Send the token as `Authorization: Bearer <token>`. List endpoints that take `lim
 | POST | `/auth/forgot-password` | body: `email` (reset link is printed in the server console) | Anyone |
 | POST | `/auth/reset-password` | body: `token`, `new_password` (min 8 chars) | Anyone |
 | GET | `/users/me` | none | Logged in |
-| PATCH | `/users/me` | body (all optional): `name`, `email` | Logged in |
+| PATCH | `/users/me` | body (all optional): `name`, `email`, `phone` (7-15 digits, may contain `+`, spaces, `-`, `( )`), `location` (max 255 chars). Send `""` or `null` for `phone` / `location` to clear them | Logged in |
 
 ## Menu
 

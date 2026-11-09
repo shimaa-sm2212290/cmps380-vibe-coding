@@ -1349,3 +1349,46 @@ h2 {
 .tab {
   flex: none;
 }
+
+/* ---- Profile page ---- */
+.profile {
+  max-width: 560px;
+}
+
+.profile-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 20px;
+}
+
+.profile-details div {
+  display: flex;
+  gap: 16px;
+}
+
+.profile-details dt {
+  flex: 0 0 120px;
+  color: var(--muted);
+}
+
+.profile-details dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile .panel {
+  margin-top: 0;
+}
+
+@media (max-width: 520px) {
+  .profile-details div {
+    flex-direction: column;
+    gap: 0;
+  }
+  .profile-details dt {
+    flex: none;
+    font-size: 0.85rem;
+  }
+}

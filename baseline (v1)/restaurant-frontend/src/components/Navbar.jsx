@@ -12,23 +12,23 @@ function buildLinks(user) {
       { to: "/register", label: "Register" },
     ];
   }
+  const profile = { to: "/profile", label: "My Profile" }; // every logged-in user
   if (user.role === "admin") {
     return [
       { to: "/menu", label: "Menu" },
       { to: "/staff/orders", label: "Staff" },
       { to: "/admin", label: "Admin" },
+      profile,
     ];
   }
   if (user.role === "staff") {
-    return [
-      { to: "/menu", label: "Menu" },
-      { to: "/staff/orders", label: "Staff" },
-    ];
+    return [{ to: "/menu", label: "Menu" }, { to: "/staff/orders", label: "Staff" }, profile];
   }
   return [
     { to: "/menu", label: "Menu" },
     { to: "/cart", label: "Cart" },
     { to: "/orders", label: "My Orders" },
+    profile,
   ];
 }
 

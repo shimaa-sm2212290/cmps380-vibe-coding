@@ -27,6 +27,16 @@ UTCDateTime = Annotated[
 
 
 # ---------- auth / users ----------
+def _clean_phone(v: str) -> str:
+    """Trim a phone number and check it: 7 to 15 digits, with + ( ) - . and spaces allowed."""
+    v = v.strip()
+    if not re.fullmatch(r"\+?[0-9 ()\-.]+", v):
+        raise ValueError("Phone number can only contain digits, spaces, + ( ) - and .")
+    if not 7 <= sum(ch.isdigit() for ch in v) <= 15:
+        raise ValueError("Phone number must have 7 to 15 digits")
+    return v
+
+
 class UserCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     email: EmailStr
@@ -53,11 +63,44 @@ class UserOut(BaseModel):
     name: str
     email: EmailStr
     role: UserRole
+    phone: str | None = None  # null = not set
+    location: str | None = None
 
 
 class UserUpdate(BaseModel):
+    """Send only what you want to change.
+
+    phone and location: send "" or null to clear them.
+    """
+
     name: str | None = Field(default=None, min_length=1, max_length=100)
     email: EmailStr | None = None
+    phone: str | None = Field(default=None, max_length=30)
+    location: str | None = Field(default=None, max_length=255)
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        if not v:
+            raise ValueError("Name cannot be empty")
+        return v
+
+    @field_validator("phone")
+    @classmethod
+    def check_phone(cls, v: str | None) -> str | None:
+        if v is None or not v.strip():
+            return None  # empty = clear
+        return _clean_phone(v)
+
+    @field_validator("location")
+    @classmethod
+    def clean_location(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        return v.strip() or None  # empty = clear
 
 
 class TokenResponse(BaseModel):
@@ -270,13 +313,8 @@ class PlaceOrderRequest(BaseModel):
     @field_validator("contact_phone")
     @classmethod
     def clean_phone(cls, v: str) -> str:
-        v = v.strip()
         # digits with an optional leading + and the usual separators: +974 5551 0001, (555) 123-4567
-        if not re.fullmatch(r"\+?[0-9 ()\-.]+", v):
-            raise ValueError("Phone number can only contain digits, spaces, + ( ) - and .")
-        if not 7 <= sum(ch.isdigit() for ch in v) <= 15:
-            raise ValueError("Phone number must have 7 to 15 digits")
-        return v
+        return _clean_phone(v)
 
     @field_validator("coupon_code")
     @classmethod

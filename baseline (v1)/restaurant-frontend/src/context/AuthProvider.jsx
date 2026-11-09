@@ -66,6 +66,12 @@ export default function AuthProvider({ children }) {
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, clearSession);
   }, [clearSession]);
 
+  // After the profile is saved: keep the new details (name, email, ...) in the app
+  const updateUser = useCallback((updated) => {
+    storeUser(updated);
+    setUser(updated);
+  }, []);
+
   const login = useCallback(
     async (email, password) => {
       const res = await api.post("/auth/login", { email, password });
@@ -83,8 +89,8 @@ export default function AuthProvider({ children }) {
   );
 
   const value = useMemo(
-    () => ({ user, loading, login, register, logout: clearSession }),
-    [user, loading, login, register, clearSession]
+    () => ({ user, loading, login, register, logout: clearSession, updateUser }),
+    [user, loading, login, register, clearSession, updateUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

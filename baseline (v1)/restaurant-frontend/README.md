@@ -62,6 +62,7 @@ Coupons: `WELCOME10`, `SAVE20`, `ONCE50` (valid), `EXPIRED15`, `PAUSED30` (shoul
 - [ ] While it is still pending, cancel it ("Cancel order", then "Yes, cancel it"). The status becomes "cancelled".
 - [ ] Place another order and leave it open on its page (see the staff step below).
 - [ ] Leave a review on an item you ordered (it must be in a completed order).
+- [ ] My Profile (in the navigation bar): see your name, email, location and phone; Edit profile, change them, Save. The name in the navigation bar updates. A taken email shows an error.
 
 **Staff** (use a second browser window or a private window)
 - [ ] Log in as staff. You land on the Staff page, which lists all customers' orders.

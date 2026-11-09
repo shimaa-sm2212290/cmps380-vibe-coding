@@ -63,6 +63,9 @@ class User(Base):
     role: Mapped[UserRole] = mapped_column(
         Enum(UserRole), default=UserRole.customer, nullable=False
     )
+    # Optional profile details the user can fill in (null = not set)
+    phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Disabled accounts can't log in and their existing tokens stop working
     is_active: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default=true(), nullable=False

@@ -33,6 +33,12 @@ def update_me(
                 raise HTTPException(status.HTTP_409_CONFLICT, "Email is already in use")
             current_user.email = new_email
 
+    # phone / location: only touched when sent; "" or null clears them
+    if "phone" in data.model_fields_set:
+        current_user.phone = data.phone
+    if "location" in data.model_fields_set:
+        current_user.location = data.location
+
     try:
         db.commit()
     except IntegrityError:

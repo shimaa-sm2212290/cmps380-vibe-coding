@@ -2,6 +2,7 @@
 
 1. Old menu categories ("food" / "drink") are moved to the six current ones.
 2. The orders table gets the delivery_address, contact_phone and payment_method columns.
+3. The users table gets the phone and location columns.
 
 Old databases stored every menu item as "food" or "drink". The current code
 only knows main_dish, side_dish, dessert, soft_drink, hot_drink and cold_drink,
@@ -88,5 +89,24 @@ def add_order_delivery_columns(engine: Engine) -> list[str]:
         for name, sql_type in wanted.items():
             if name not in existing:
                 conn.execute(text(f"ALTER TABLE orders ADD COLUMN {name} {sql_type}"))
+                added.append(name)
+    return added
+
+
+def add_user_profile_columns(engine: Engine) -> list[str]:
+    """Add the optional phone and location columns to an old users table.
+
+    Existing users keep empty (null) values. Returns the columns that were added.
+    """
+    inspector = inspect(engine)
+    if "users" not in inspector.get_table_names():
+        return []
+    existing = {c["name"] for c in inspector.get_columns("users")}
+    wanted = {"phone": "VARCHAR(30)", "location": "VARCHAR(255)"}
+    added = []
+    with engine.begin() as conn:
+        for name, sql_type in wanted.items():
+            if name not in existing:
+                conn.execute(text(f"ALTER TABLE users ADD COLUMN {name} {sql_type}"))
                 added.append(name)
     return added
