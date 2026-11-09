@@ -25,11 +25,15 @@ def _get_own_order(db: Session, user: User, order_id: int) -> Order:
 
 @router.post("", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
 def place_order(
-    data: PlaceOrderRequest | None = None,
+    data: PlaceOrderRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Turn the current cart into an order. Body (optional): {"coupon_code": "SAVE10"}."""
+    """Turn the current cart into an order.
+
+    Body: delivery_address, contact_phone and payment_method ("cash" or "card"),
+    plus an optional coupon_code. The payment method is only recorded.
+    """
     cart_rows = db.scalars(
         select(CartItem)
         .where(CartItem.user_id == current_user.id)
@@ -55,7 +59,7 @@ def place_order(
 
     coupon = None
     discount = ZERO
-    if data is not None and data.coupon_code:
+    if data.coupon_code:
         coupon = get_valid_coupon(db, data.coupon_code)
         discount = calculate_discount(subtotal, coupon.percent_off)
         # Claim one use atomically, so a limited coupon can't be over-used
@@ -81,6 +85,9 @@ def place_order(
         discount_amount=discount,
         coupon_code=coupon.code if coupon else None,
         total_price=subtotal - discount,
+        delivery_address=data.delivery_address,
+        contact_phone=data.contact_phone,
+        payment_method=data.payment_method,
         items=[
             OrderItem(
                 menu_item_id=r.menu_item_id,

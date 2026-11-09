@@ -22,7 +22,8 @@ from sqlalchemy import select
 from app import models  # noqa: F401  (registers the tables)
 from app.database import Base, SessionLocal, engine
 from app.models import (
-    Coupon, MenuCategory, MenuItem, Order, OrderItem, OrderStatus, User, UserRole,
+    Coupon, MenuCategory, MenuItem, Order, OrderItem, OrderStatus, PaymentMethod, User,
+    UserRole,
 )
 from app.pricing import ZERO, calculate_discount
 from app.security import hash_password
@@ -84,6 +85,12 @@ COUPONS = [
 # ---------------------------------------------------------------- sample orders (oldest first)
 # (customer email, minutes ago, status, coupon code, [(item name, quantity, notes), ...])
 DAY = 24 * 60
+# delivery details of the two demo customers (address, phone)
+DELIVERY = {
+    "demo.ann@example.com": ("12 Palm Street, Apartment 4, West Bay, Doha", "+974 5551 0001"),
+    "demo.ben@example.com": ("7 Garden Road, Villa 21, Al Sadd, Doha", "+974 5551 0002"),
+}
+
 ORDERS = [
     ("demo.ben@example.com", 5 * DAY + 90, OrderStatus.completed, None,
      [("Classic Cheeseburger", 1, "no pickles"), ("French Fries", 1, None), ("Cola", 1, None)]),
@@ -166,7 +173,7 @@ def seed_orders(db, users, menu, coupons) -> None:
         return
 
     created = 0
-    for email, minutes_ago, status, coupon_code, lines in ORDERS:
+    for index, (email, minutes_ago, status, coupon_code, lines) in enumerate(ORDERS):
         if any(name not in menu for name, _, _ in lines):
             print(f"  orders  skipped one order of {email}: a menu item is missing")
             continue
@@ -182,6 +189,9 @@ def seed_orders(db, users, menu, coupons) -> None:
             discount_amount=discount,
             coupon_code=coupon.code if coupon else None,
             total_price=subtotal - discount,
+            delivery_address=DELIVERY[email][0],
+            contact_phone=DELIVERY[email][1],
+            payment_method=PaymentMethod.cash if index % 2 == 0 else PaymentMethod.card,
             created_at=NOW - timedelta(minutes=minutes_ago),
             items=[
                 OrderItem(

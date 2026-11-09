@@ -61,7 +61,7 @@ Send the token as `Authorization: Bearer <token>`. List endpoints that take `lim
 
 | Method | Path | Parameters / body | Who |
 |---|---|---|---|
-| POST | `/orders` | optional body: `coupon_code`. Builds the order from the cart | Logged in |
+| POST | `/orders` | body: `delivery_address` (5-500 chars), `contact_phone` (7-15 digits, may contain `+`, spaces, `-`, `( )`), `payment_method` (`cash` or `card`, only recorded), optional `coupon_code`. Builds the order from the cart | Logged in |
 | GET | `/orders` | query: `limit`, `offset`. Your own orders, newest first | Logged in |
 | GET | `/orders/{order_id}` | path: `order_id` | Logged in, own orders only |
 | GET | `/orders/{order_id}/status` | path: `order_id` | Logged in, own orders only |
@@ -111,5 +111,6 @@ Send the token as `Authorization: Bearer <token>`. List endpoints that take `lim
 - **Admin self-protection:** an admin can't disable, delete or change the role of their own account (400).
 - **Own-data endpoints:** for other people's carts, orders and cart lines, the API returns `404` rather than `403`, so IDs can't be probed.
 - **Disabled accounts:** they get `401` on every logged-in endpoint, and login returns `403`.
+- **Delivery details:** every order response (customer, staff and admin) contains `delivery_address`, `contact_phone` and `payment_method`. They are `null` only for orders placed before these fields existed.
 - **Cancelling orders:** a customer can cancel only while the order is `pending`. Staff and admins can't cancel orders through the API; a cancelled order can't be changed by staff (409).
 - **Wrong role:** a valid token without the needed role gets `403`. A missing or expired token gets `401`.

@@ -75,7 +75,7 @@ curl -s "$B/menu"; curl -s "$B/menu?category=hot_drink"; curl -s "$B/menu?search
 # cart and order
 curl -s -X POST $B/cart/items -H "$J" -H "Authorization: Bearer $TOKEN" -d '{"menu_item_id":4,"quantity":2,"customization_notes":"no onions"}'
 curl -s "$B/cart?coupon_code=WELCOME10" -H "Authorization: Bearer $TOKEN"
-OID=$(curl -s -X POST $B/orders -H "$J" -H "Authorization: Bearer $TOKEN" -d '{"coupon_code":"WELCOME10"}' | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
+OID=$(curl -s -X POST $B/orders -H "$J" -H "Authorization: Bearer $TOKEN" -d '{"delivery_address":"12 Palm Street, Doha","contact_phone":"+974 5551 0001","payment_method":"cash","coupon_code":"WELCOME10"}' | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
 curl -s $B/orders/$OID/status -H "Authorization: Bearer $TOKEN"
 
 # cancel your own order (only works while its status is still "pending")
@@ -95,7 +95,7 @@ $B = "http://127.0.0.1:8000"
 $TOKEN = ('{"email":"test@example.com","password":"password123"}' | curl.exe -s -X POST "$B/auth/login" -H "Content-Type: application/json" -d "@-" | ConvertFrom-Json).access_token
 curl.exe -s "$B/menu"
 '{"menu_item_id":4,"quantity":2,"customization_notes":"no onions"}' | curl.exe -s -X POST "$B/cart/items" -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" -d "@-"
-$OID = ('{"coupon_code":"WELCOME10"}' | curl.exe -s -X POST "$B/orders" -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" -d "@-" | ConvertFrom-Json).id
+$OID = ('{"delivery_address":"12 Palm Street, Doha","contact_phone":"+974 5551 0001","payment_method":"cash","coupon_code":"WELCOME10"}' | curl.exe -s -X POST "$B/orders" -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" -d "@-" | ConvertFrom-Json).id
 $STAFF = ('{"email":"demo.staff@example.com","password":"StaffPass123!"}' | curl.exe -s -X POST "$B/auth/login" -H "Content-Type: application/json" -d "@-" | ConvertFrom-Json).access_token
 '{"status":"preparing"}' | curl.exe -s -X PATCH "$B/staff/orders/$OID/status" -H "Content-Type: application/json" -H "Authorization: Bearer $STAFF" -d "@-"
 curl.exe -s "$B/orders/$OID/status" -H "Authorization: Bearer $TOKEN"

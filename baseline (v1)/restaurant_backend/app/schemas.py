@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -14,7 +15,7 @@ from pydantic import (
 )
 
 from . import config
-from .models import MenuCategory, OrderStatus, UserRole, as_utc
+from .models import MenuCategory, OrderStatus, PaymentMethod, UserRole, as_utc
 from .urls import absolute_url
 
 # Money is kept as Decimal inside the app but sent to the frontend as a plain
@@ -253,7 +254,29 @@ class CouponOut(BaseModel):
 
 # ---------- orders ----------
 class PlaceOrderRequest(BaseModel):
+    delivery_address: str = Field(min_length=5, max_length=500)
+    contact_phone: str = Field(min_length=7, max_length=30)
+    payment_method: PaymentMethod  # "cash" or "card" (only recorded, nothing is charged)
     coupon_code: str | None = Field(default=None, max_length=50)
+
+    @field_validator("delivery_address")
+    @classmethod
+    def clean_address(cls, v: str) -> str:
+        v = v.strip()
+        if len(v) < 5:
+            raise ValueError("Delivery address must be at least 5 characters")
+        return v
+
+    @field_validator("contact_phone")
+    @classmethod
+    def clean_phone(cls, v: str) -> str:
+        v = v.strip()
+        # digits with an optional leading + and the usual separators: +974 5551 0001, (555) 123-4567
+        if not re.fullmatch(r"\+?[0-9 ()\-.]+", v):
+            raise ValueError("Phone number can only contain digits, spaces, + ( ) - and .")
+        if not 7 <= sum(ch.isdigit() for ch in v) <= 15:
+            raise ValueError("Phone number must have 7 to 15 digits")
+        return v
 
     @field_validator("coupon_code")
     @classmethod
@@ -289,6 +312,9 @@ class OrderOut(BaseModel):
     coupon_code: str | None
     discount_amount: Money
     total_price: Money
+    delivery_address: str | None  # null only for orders placed before this field existed
+    contact_phone: str | None
+    payment_method: PaymentMethod | None
     created_at: UTCDateTime
     items: list[OrderItemOut]
 

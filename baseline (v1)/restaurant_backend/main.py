@@ -7,7 +7,7 @@ from starlette.requests import Request
 
 from app import config, models  # noqa: F401  (ensures models are registered)
 from app.database import Base, engine
-from app.legacy import upgrade_menu_categories
+from app.legacy import add_order_delivery_columns, upgrade_menu_categories
 from app.routers import admin, auth, cart, coupons, menu, orders, reviews, staff, users
 from app.urls import set_request_base_url
 
@@ -19,6 +19,8 @@ async def lifespan(app: FastAPI):
               "environment variable before deploying.", flush=True)
     # Create all tables on startup (SQLite file: restaurant.db)
     Base.metadata.create_all(bind=engine)
+    # an old database gets the delivery columns on its orders table
+    add_order_delivery_columns(engine)
     # an old database with "food"/"drink" categories is moved to the six new ones
     for name in upgrade_menu_categories(engine):
         print(f"NOTE: menu item '{name}' got a default category; check it.", flush=True)

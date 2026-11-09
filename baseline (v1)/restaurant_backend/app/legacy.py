@@ -1,4 +1,7 @@
-"""Upgrade old menu categories ("food" / "drink") to the six current ones.
+"""Small upgrades for databases made by older versions of the code.
+
+1. Old menu categories ("food" / "drink") are moved to the six current ones.
+2. The orders table gets the delivery_address, contact_phone and payment_method columns.
 
 Old databases stored every menu item as "food" or "drink". The current code
 only knows main_dish, side_dish, dessert, soft_drink, hot_drink and cold_drink,
@@ -63,3 +66,27 @@ def upgrade_menu_categories(engine: Engine) -> list[str]:
                 {"new": new, "id": item_id},
             )
     return needs_review
+
+
+def add_order_delivery_columns(engine: Engine) -> list[str]:
+    """Add delivery_address, contact_phone and payment_method to an old orders table.
+
+    Orders that already exist keep empty (null) values for them. Returns the
+    names of the columns that were added.
+    """
+    inspector = inspect(engine)
+    if "orders" not in inspector.get_table_names():
+        return []
+    existing = {c["name"] for c in inspector.get_columns("orders")}
+    wanted = {
+        "delivery_address": "TEXT",
+        "contact_phone": "VARCHAR(30)",
+        "payment_method": "VARCHAR(4)",
+    }
+    added = []
+    with engine.begin() as conn:
+        for name, sql_type in wanted.items():
+            if name not in existing:
+                conn.execute(text(f"ALTER TABLE orders ADD COLUMN {name} {sql_type}"))
+                added.append(name)
+    return added

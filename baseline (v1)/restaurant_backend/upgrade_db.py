@@ -12,6 +12,8 @@ It is safe to run again at any time; it only changes what is out of date:
   categories (main_dish, side_dish, dessert, soft_drink, hot_drink, cold_drink).
   The demo menu is sorted automatically; other items get a default (main_dish
   for food, soft_drink for drinks) and are listed so you can check them.
+* orders get delivery_address, contact_phone and payment_method columns.
+  Existing orders keep them empty (null); new orders must provide them.
 * The orders tables gained new columns in the cart update. If your database
   still has the old (always empty) orders tables they are rebuilt. If they
   contain orders in the old format the script stops without changing anything.
@@ -22,7 +24,7 @@ from sqlalchemy import inspect, text
 
 from app import models
 from app.database import Base, engine
-from app.legacy import upgrade_menu_categories
+from app.legacy import add_order_delivery_columns, upgrade_menu_categories
 
 
 def main() -> None:
@@ -59,6 +61,11 @@ def main() -> None:
         models.OrderItem.__table__.drop(engine, checkfirst=True)
         models.Order.__table__.drop(engine, checkfirst=True)
         print("Rebuilt the (empty) orders tables with the new columns.")
+
+    # --- delivery details on orders ---
+    added = add_order_delivery_columns(engine)
+    if added:
+        print("Added to orders: " + ", ".join(added) + " (existing orders keep them empty).")
 
     # --- menu categories (food/drink -> six categories) ---
     review = upgrade_menu_categories(engine)

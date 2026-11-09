@@ -37,6 +37,13 @@ class MenuCategory(str, enum.Enum):
     cold_drink = "cold_drink"
 
 
+class PaymentMethod(str, enum.Enum):
+    """How the customer says they will pay. Only recorded, nothing is charged."""
+
+    cash = "cash"
+    card = "card"
+
+
 class OrderStatus(str, enum.Enum):
     pending = "pending"
     preparing = "preparing"
@@ -145,6 +152,13 @@ class Order(Base):
     discount_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
     coupon_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
     total_price: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
+    # Delivery details given when the order was placed. They are empty (null) only
+    # for orders that were placed before these fields existed.
+    delivery_address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    contact_phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    payment_method: Mapped[PaymentMethod | None] = mapped_column(
+        Enum(PaymentMethod), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     user: Mapped["User"] = relationship(back_populates="orders")
