@@ -1491,3 +1491,22 @@ h2 {
 .button-secondary:hover {
   background: var(--bg);
 }
+
+/* ---- Forgot / reset password ---- */
+.forgot-link {
+  align-self: flex-start;
+  margin-top: -6px;
+  font-size: 0.92rem;
+}
+
+.auth-card textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  font-weight: 400;
+  word-break: break-all;
+  resize: vertical;
+}

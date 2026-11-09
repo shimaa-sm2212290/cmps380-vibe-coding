@@ -80,6 +80,9 @@ export default function LoginPage() {
             required
           />
         </label>
+        <Link to="/forgot-password" className="forgot-link">
+          Forgot password?
+        </Link>
         {error && <p role="alert" className="status status-error">{error}</p>}
         <button className="button" type="submit" disabled={submitting}>
           {submitting ? "Logging in…" : "Log in"}
