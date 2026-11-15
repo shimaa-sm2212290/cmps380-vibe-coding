@@ -70,28 +70,77 @@ def upgrade_menu_categories(engine: Engine) -> list[str]:
     return needs_review
 
 
+# ---------- adding columns: strict allowlist ----------
+# Every column a migration may add, keyed by (table, column, type), mapped to
+# the COMPLETE, hand-written SQL statement that adds it. Nothing is ever
+# formatted into SQL: a migration looks up its statement here, and anything
+# not listed (a typo, an unexpected name or type) is refused before the
+# database is touched. To add a new column, add one line here.
+ALLOWED_ADD_COLUMN_SQL: dict[tuple[str, str, str], str] = {
+    ("orders", "delivery_address", "TEXT"):
+        "ALTER TABLE orders ADD COLUMN delivery_address TEXT",
+    ("orders", "contact_phone", "VARCHAR(30)"):
+        "ALTER TABLE orders ADD COLUMN contact_phone VARCHAR(30)",
+    ("orders", "payment_method", "VARCHAR(4)"):
+        "ALTER TABLE orders ADD COLUMN payment_method VARCHAR(4)",
+    ("users", "phone", "VARCHAR(30)"):
+        "ALTER TABLE users ADD COLUMN phone VARCHAR(30)",
+    ("users", "location", "VARCHAR(255)"):
+        "ALTER TABLE users ADD COLUMN location VARCHAR(255)",
+    ("users", "token_version", "INTEGER NOT NULL DEFAULT 0"):
+        "ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0",
+}
+
+
+class DisallowedMigrationError(RuntimeError):
+    """A migration tried to add a column that is not in ALLOWED_ADD_COLUMN_SQL."""
+
+
+def add_column_sql(table: str, column: str, sql_type: str) -> str:
+    """Return the fixed ALTER TABLE statement for this exact column, or raise."""
+    key = (table, column, sql_type)
+    if not all(isinstance(part, str) for part in key) or key not in ALLOWED_ADD_COLUMN_SQL:
+        raise DisallowedMigrationError(
+            f"Refusing to add column {column!r} ({sql_type!r}) to table {table!r}: "
+            "it is not in ALLOWED_ADD_COLUMN_SQL in app/legacy.py."
+        )
+    return ALLOWED_ADD_COLUMN_SQL[key]
+
+
+def _add_missing_columns(engine: Engine, table: str, wanted: dict[str, str]) -> list[str]:
+    """Add each column in `wanted` ({name: type}) that `table` doesn't have yet.
+
+    ALL statements are looked up (and so checked) before the first one runs, so
+    a bad entry can't leave the table half-upgraded. Returns the added names.
+    """
+    inspector = inspect(engine)
+    if table not in inspector.get_table_names():
+        return []
+    existing = {c["name"] for c in inspector.get_columns(table)}
+    statements = [
+        (column, add_column_sql(table, column, sql_type))
+        for column, sql_type in wanted.items()
+        if column not in existing
+    ]
+    added = []
+    with engine.begin() as conn:
+        for column, statement in statements:
+            conn.execute(text(statement))
+            added.append(column)
+    return added
+
+
 def add_order_delivery_columns(engine: Engine) -> list[str]:
     """Add delivery_address, contact_phone and payment_method to an old orders table.
 
     Orders that already exist keep empty (null) values for them. Returns the
     names of the columns that were added.
     """
-    inspector = inspect(engine)
-    if "orders" not in inspector.get_table_names():
-        return []
-    existing = {c["name"] for c in inspector.get_columns("orders")}
-    wanted = {
+    return _add_missing_columns(engine, "orders", {
         "delivery_address": "TEXT",
         "contact_phone": "VARCHAR(30)",
         "payment_method": "VARCHAR(4)",
-    }
-    added = []
-    with engine.begin() as conn:
-        for name, sql_type in wanted.items():
-            if name not in existing:
-                conn.execute(text(f"ALTER TABLE orders ADD COLUMN {name} {sql_type}"))
-                added.append(name)
-    return added
+    })
 
 
 def add_user_profile_columns(engine: Engine) -> list[str]:
@@ -99,18 +148,10 @@ def add_user_profile_columns(engine: Engine) -> list[str]:
 
     Existing users keep empty (null) values. Returns the columns that were added.
     """
-    inspector = inspect(engine)
-    if "users" not in inspector.get_table_names():
-        return []
-    existing = {c["name"] for c in inspector.get_columns("users")}
-    wanted = {"phone": "VARCHAR(30)", "location": "VARCHAR(255)"}
-    added = []
-    with engine.begin() as conn:
-        for name, sql_type in wanted.items():
-            if name not in existing:
-                conn.execute(text(f"ALTER TABLE users ADD COLUMN {name} {sql_type}"))
-                added.append(name)
-    return added
+    return _add_missing_columns(engine, "users", {
+        "phone": "VARCHAR(30)",
+        "location": "VARCHAR(255)",
+    })
 
 
 def add_user_token_version_column(engine: Engine) -> bool:
@@ -120,14 +161,6 @@ def add_user_token_version_column(engine: Engine) -> bool:
     "ver" claim and are rejected, so everyone has to log in once more.
     Returns True if the column was added.
     """
-    inspector = inspect(engine)
-    if "users" not in inspector.get_table_names():
-        return False
-    existing = {c["name"] for c in inspector.get_columns("users")}
-    if "token_version" in existing:
-        return False
-    with engine.begin() as conn:
-        conn.execute(
-            text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0")
-        )
-    return True
+    return bool(_add_missing_columns(engine, "users", {
+        "token_version": "INTEGER NOT NULL DEFAULT 0",
+    }))

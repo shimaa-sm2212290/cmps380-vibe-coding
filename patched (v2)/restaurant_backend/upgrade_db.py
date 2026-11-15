@@ -55,11 +55,16 @@ def main() -> None:
         "order_items" in tables and "unit_price" not in columns("order_items")
     )
     if outdated:
+        # fixed statements, nothing formatted into the SQL
+        count_sql = {
+            "orders": "SELECT COUNT(*) FROM orders",
+            "order_items": "SELECT COUNT(*) FROM order_items",
+        }
         with engine.connect() as conn:
             rows = sum(
-                conn.execute(text(f"SELECT COUNT(*) FROM {t}")).scalar() or 0
-                for t in ("orders", "order_items")
-                if t in tables
+                conn.execute(text(sql)).scalar() or 0
+                for table, sql in count_sql.items()
+                if table in tables
             )
         if rows:
             sys.exit(
