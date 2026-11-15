@@ -185,6 +185,7 @@ really type in the browser; both are allowed by default, on any port while devel
 | "Address already in use" | Same cause: use another port, or close the terminal that runs the old server. |
 | `401` on a request | The token is missing, expired (60 minutes), or the user logged out / reset the password since it was issued. Log in again and use the new token. |
 | `409` when registering | That email is already registered. |
+| `400` / `403` when changing the email on `PATCH /users/me` | The current password is missing (`400`) or wrong (`403`). Send it as `current_password`. |
 | `429 Too many attempts` on login or register | Rate limit (5 logins per email per minute, 20 per IP; 5 registrations per IP per 10 minutes). Wait the number of seconds in the message / `Retry-After` header. A successful login clears that email's counter. |
 | `409` when cancelling an order | A customer can only cancel while the order is `pending`. Once staff sets it to preparing, ready or completed it can't be cancelled any more. |
 | `403` on a review | By default the customer needs a completed order containing the item. |

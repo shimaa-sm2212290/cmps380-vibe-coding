@@ -24,7 +24,7 @@ Send the token as `Authorization: Bearer <token>`. List endpoints that take `lim
 | POST | `/auth/reset-password` | body: `token`, `new_password` (min 8 chars). Also logs the user out everywhere. | Anyone |
 | POST | `/auth/logout` | none. Every token of this user (all devices) stops working immediately. | Logged in |
 | GET | `/users/me` | none | Logged in |
-| PATCH | `/users/me` | body (all optional): `name`, `email`, `phone` (7-15 digits, may contain `+`, spaces, `-`, `( )`), `location` (max 255 chars). Send `""` or `null` for `phone` / `location` to clear them | Logged in |
+| PATCH | `/users/me` | body (all optional): `name`, `email`, `phone` (7-15 digits, may contain `+`, spaces, `-`, `( )`), `location` (max 255 chars), `current_password`. Send `""` or `null` for `phone` / `location` to clear them. **Changing `email` requires `current_password`**: missing → `400`, wrong → `403`, more than 5 wrong per minute → `429`. Sending the unchanged email needs no password | Logged in |
 
 ## Menu
 

@@ -101,7 +101,15 @@ register_ip_limiter = SlidingWindowLimiter(
     config.REGISTER_MAX_PER_IP, config.REGISTER_WINDOW_SECONDS, "register-ip"
 )
 
-ALL_LIMITERS = (login_email_limiter, login_ip_limiter, register_ip_limiter)
+# Confirming the current password (e.g. to change the email): per user, so
+# someone holding a stolen token can't use it to guess the password.
+password_confirm_limiter = SlidingWindowLimiter(
+    config.LOGIN_MAX_PER_EMAIL, config.LOGIN_WINDOW_SECONDS, "password-confirm"
+)
+
+ALL_LIMITERS = (
+    login_email_limiter, login_ip_limiter, register_ip_limiter, password_confirm_limiter,
+)
 
 
 def client_ip(request: Request) -> str:

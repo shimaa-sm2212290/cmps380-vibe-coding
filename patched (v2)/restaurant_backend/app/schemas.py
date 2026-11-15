@@ -73,10 +73,14 @@ class UserUpdate(BaseModel):
     """Send only what you want to change.
 
     phone and location: send "" or null to clear them.
+    current_password: required when `email` is changed, to confirm it is really
+    the account owner (not someone who got hold of a logged-in token). It is
+    only checked, never stored.
     """
 
     name: str | None = Field(default=None, min_length=1, max_length=100)
     email: EmailStr | None = None
+    current_password: str | None = Field(default=None, max_length=1024)
     phone: str | None = Field(default=None, max_length=30)
     location: str | None = Field(default=None, max_length=255)
 

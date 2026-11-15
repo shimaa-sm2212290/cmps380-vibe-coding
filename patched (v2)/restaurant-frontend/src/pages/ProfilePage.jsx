@@ -12,6 +12,7 @@ function toForm(profile) {
     email: profile.email || "",
     location: profile.location || "",
     phone: profile.phone || "",
+    currentPassword: "", // only needed (and only sent) when the email changes
   };
 }
 
@@ -46,12 +47,18 @@ export default function ProfilePage() {
   }
 
   const phoneProblem = form.phone.trim() !== "" && !isValidPhone(form.phone);
-  const formValid = form.name.trim() !== "" && form.email.trim() !== "" && !phoneProblem;
+  const emailChanged =
+    editing && profile && form.email.trim().toLowerCase() !== profile.email;
+  const formValid =
+    form.name.trim() !== "" &&
+    form.email.trim() !== "" &&
+    !phoneProblem &&
+    (!emailChanged || form.currentPassword !== "");
   const changed =
     editing &&
     profile &&
     (form.name.trim() !== profile.name ||
-      form.email.trim().toLowerCase() !== profile.email ||
+      emailChanged ||
       form.location.trim() !== (profile.location || "") ||
       form.phone.trim() !== (profile.phone || ""));
 
@@ -62,18 +69,22 @@ export default function ProfilePage() {
     setSaving(true);
     try {
       // an empty phone or location clears it on the server
-      const res = await api.patch("/users/me", {
+      const body = {
         name: form.name.trim(),
         email: form.email.trim(),
         location: form.location.trim(),
         phone: form.phone.trim(),
-      });
+      };
+      // the server asks for the current password to confirm an email change
+      if (emailChanged) body.current_password = form.currentPassword;
+      const res = await api.patch("/users/me", body);
       setProfile(res.data);
       updateUser(res.data); // the navigation bar shows the new name at once
       setEditing(false);
       setMessage("Your profile was saved.");
     } catch (err) {
       setSaveError(getErrorMessage(err));
+      setForm((f) => ({ ...f, currentPassword: "" })); // don't keep a wrong password around
     } finally {
       setSaving(false);
     }
@@ -147,6 +158,20 @@ export default function ProfilePage() {
             />
             <span className="hint">You will use this email to log in.</span>
           </label>
+          {emailChanged && (
+            <label>
+              Current password
+              <input
+                type="password"
+                value={form.currentPassword}
+                onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
+                autoComplete="current-password"
+                maxLength={1024}
+                required
+              />
+              <span className="hint">Needed to confirm it&apos;s you before changing your email.</span>
+            </label>
+          )}
           <label>
             Location (optional)
             <input
