@@ -112,6 +112,7 @@ Send the token as `Authorization: Bearer <token>`. List endpoints that take `lim
 - **Admin self-protection:** an admin can't disable, delete or change the role of their own account (400).
 - **Own-data endpoints:** for other people's carts, orders and cart lines, the API returns `404` rather than `403`, so IDs can't be probed.
 - **Disabled accounts:** they get `401` on every logged-in endpoint, and login returns `403`.
+- **Coupon errors:** `GET /cart?coupon_code=...` and `POST /orders` answer every unusable code (unknown, inactive, expired, used up) with the same `400 Invalid or unavailable coupon code`, so codes can't be discovered by trying them. Admins see a coupon's real state in `GET /coupons`.
 - **Security headers:** every response carries `X-Content-Type-Options: nosniff`.
 - **API docs:** `/docs`, `/redoc` and `/openapi.json` are open in development. With `ENVIRONMENT=production` they return `404`, or ask for `DOCS_USERNAME` / `DOCS_PASSWORD` (HTTP Basic) when those are set.
 - **Rate limits:** `POST /auth/login` allows 5 attempts per email and 20 per IP per minute; `POST /auth/register` allows 5 per IP per 10 minutes. Over the limit you get `429` with a `Retry-After` header (seconds). A successful login resets that email's counter. All limits are configurable (README section 5).

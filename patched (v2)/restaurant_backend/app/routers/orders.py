@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import CartItem, Coupon, Order, OrderItem, OrderStatus, User
-from ..pricing import ZERO, calculate_discount, get_valid_coupon
+from ..pricing import ZERO, calculate_discount, get_valid_coupon, invalid_coupon_error
 from ..schemas import OrderOut, OrderStatusOut, PlaceOrderRequest
 
 router = APIRouter(prefix="/orders", tags=["orders"])
@@ -63,20 +63,20 @@ def place_order(
         coupon = get_valid_coupon(db, data.coupon_code)
         discount = calculate_discount(subtotal, coupon.percent_off)
         # Claim one use atomically, so a limited coupon can't be over-used
-        # by two orders placed at the same moment.
+        # by two orders placed at the same moment (and isn't used if an admin
+        # switched it off in between).
         claimed = db.execute(
             update(Coupon)
             .where(
                 Coupon.id == coupon.id,
+                Coupon.active.is_(True),
                 or_(Coupon.max_uses.is_(None), Coupon.times_used < Coupon.max_uses),
             )
             .values(times_used=Coupon.times_used + 1)
             .execution_options(synchronize_session=False)
         )
         if claimed.rowcount == 0:
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST, "This coupon has reached its usage limit"
-            )
+            raise invalid_coupon_error()  # same generic message as every other case
 
     order = Order(
         user_id=current_user.id,
