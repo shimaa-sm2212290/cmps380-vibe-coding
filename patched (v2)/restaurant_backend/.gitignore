@@ -1,0 +1,33 @@
+# Python virtual environment (everyone creates their own)
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local database and uploaded menu pictures (created by seed.py / the API)
+restaurant.db
+restaurant.db.bak
+*.db
+*.db.bak
+*.sqlite
+*.sqlite3
+uploads/
+
+# Secrets and local settings
+.env
+.env.*
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+.idea/
+# keep shared VS Code settings such as launch.json, ignore the rest
+.vscode/*
+!.vscode/launch.json
+!.vscode/settings.json
