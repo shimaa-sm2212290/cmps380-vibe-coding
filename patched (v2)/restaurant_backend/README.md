@@ -134,6 +134,8 @@ The full list with parameters and request bodies is in [API.md](API.md). Summary
 | `PUBLIC_BASE_URL`            | address of the request     | Public address of the API, used in `image_url` (set it in production) |
 | `UPLOAD_DIR`                 | `./uploads`                | Where menu pictures are stored                            |
 | `REVIEWS_REQUIRE_PURCHASE`   | true                       | Only customers with a completed order can review an item  |
+| `ENVIRONMENT`                | development                | `production` turns off `/docs`, `/redoc` and `/openapi.json` (404), unless the two settings below are set |
+| `DOCS_USERNAME` / `DOCS_PASSWORD` | not set               | Production only: keep the docs, but behind this login (the browser asks for it). Set both or neither; password at least 12 characters. Use HTTPS. |
 | `RATE_LIMIT_ENABLED`         | true                       | Turn the login/register rate limits on or off             |
 | `LOGIN_MAX_PER_EMAIL`        | 5                          | Login attempts allowed for one email per window           |
 | `LOGIN_MAX_PER_IP`           | 20                         | Login attempts allowed from one IP per window (higher: people can share an IP) |
@@ -192,6 +194,8 @@ really type in the browser; both are allowed by default, on any port while devel
 | `sqlite3.OperationalError: no such column` | `restaurant.db` is from an older version. Run `python upgrade_db.py`, or delete `restaurant.db` and run `python seed.py`. |
 | The browser blocks the frontend's requests (CORS error) | Open the frontend through a web server (VS Code Live Server, port 5500) and use the same host name in the API address, see section 7. |
 | `FATAL: refusing to start: SECRET_KEY ...` | `SECRET_KEY` is missing, too short, or a known default. Generate one (section 1) and set it in the same terminal before `uvicorn main:app`. |
+| `/docs` gives `404 Not Found` | `ENVIRONMENT=production` is set, which hides the docs. Unset it while developing, or set `DOCS_USERNAME` and `DOCS_PASSWORD`. |
+| `FATAL: refusing to start: Set BOTH DOCS_USERNAME and DOCS_PASSWORD ...` | Only one of the two is set (or the password is under 12 characters). |
 | `401` right after upgrading | Tokens issued before the logout update have no version and are rejected. Log in again once. |
 
 ## 9. Sharing the project with others

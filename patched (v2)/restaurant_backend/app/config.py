@@ -52,6 +52,45 @@ def check_secret_key(secret_key: str | None = None) -> str:
         )
     return key
 
+# ---------- environment / API docs ----------
+# ENVIRONMENT=production hides the interactive API docs (/docs, /redoc and
+# /openapi.json), which otherwise show every endpoint and field to anyone.
+# Optionally set DOCS_USERNAME and DOCS_PASSWORD to keep them, behind a login
+# (HTTP Basic auth: the browser asks for the username and password).
+# In any other environment (default: development) the docs are open.
+ENVIRONMENT = os.getenv("ENVIRONMENT", "development").strip().lower()
+IS_PRODUCTION = ENVIRONMENT in ("production", "prod")
+DOCS_USERNAME = os.getenv("DOCS_USERNAME", "").strip()
+DOCS_PASSWORD = os.getenv("DOCS_PASSWORD", "")
+MIN_DOCS_PASSWORD_LENGTH = 12
+
+
+class InsecureDocsConfigError(RuntimeError):
+    """DOCS_USERNAME / DOCS_PASSWORD are set up in an unsafe or incomplete way."""
+
+
+def docs_mode() -> str:
+    """How the docs are served: "open", "protected" or "disabled".
+
+    Raises InsecureDocsConfigError for a half or weak setup, so a typo can't
+    leave the docs open (or locked with a guessable password) by accident.
+    """
+    if not IS_PRODUCTION:
+        return "open"
+    if not DOCS_USERNAME and not DOCS_PASSWORD:
+        return "disabled"
+    if not DOCS_USERNAME or not DOCS_PASSWORD:
+        raise InsecureDocsConfigError(
+            "Set BOTH DOCS_USERNAME and DOCS_PASSWORD to protect the API docs, "
+            "or neither to turn them off in production."
+        )
+    if len(DOCS_PASSWORD) < MIN_DOCS_PASSWORD_LENGTH:
+        raise InsecureDocsConfigError(
+            f"DOCS_PASSWORD is too short (need at least {MIN_DOCS_PASSWORD_LENGTH} characters)."
+        )
+    return "protected"
+
+
 # ---------- rate limiting (see app/ratelimit.py) ----------
 # Login: at most LOGIN_MAX_PER_EMAIL attempts for one email address and
 # LOGIN_MAX_PER_IP attempts from one IP address within LOGIN_WINDOW_SECONDS.

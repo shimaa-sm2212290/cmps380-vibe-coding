@@ -7,6 +7,7 @@ from starlette.requests import Request
 
 from app import config, models  # noqa: F401  (ensures models are registered)
 from app.database import Base, engine
+from app.docs import fastapi_docs_kwargs, install_protected_docs
 from app.legacy import (
     add_order_delivery_columns,
     add_user_profile_columns,
@@ -14,6 +15,7 @@ from app.legacy import (
     upgrade_menu_categories,
 )
 from app.routers import admin, auth, cart, coupons, menu, orders, reviews, staff, users
+from app.security_headers import SecurityHeadersMiddleware
 from app.urls import set_request_base_url
 
 # Refuse to start with a missing, default or weak SECRET_KEY. This runs when the
@@ -22,6 +24,12 @@ from app.urls import set_request_base_url
 try:
     config.check_secret_key()
 except config.InsecureSecretKeyError as exc:
+    raise SystemExit(f"FATAL: refusing to start: {exc}") from None
+
+# Same for a half or weak docs login in production (see app/docs.py).
+try:
+    config.docs_mode()
+except config.InsecureDocsConfigError as exc:
     raise SystemExit(f"FATAL: refusing to start: {exc}") from None
 
 
@@ -64,7 +72,13 @@ class PictureFiles(StaticFiles):
         return response
 
 
-app = FastAPI(title="Restaurant Ordering API", version="0.9.0", lifespan=lifespan)
+app = FastAPI(
+    title="Restaurant Ordering API",
+    version="0.9.0",
+    lifespan=lifespan,
+    # open in development; off, or behind a login, with ENVIRONMENT=production
+    **fastapi_docs_kwargs(),
+)
 
 app.add_middleware(RequestBaseUrlMiddleware)
 # Added last = outermost, so it also answers browsers' "preflight" (OPTIONS) requests
@@ -78,6 +92,9 @@ app.add_middleware(
     allow_headers=["*"],
     max_age=600,  # browsers may cache the preflight answer for 10 minutes
 )
+# Added after CORS = outermost of all, so EVERY response gets the security
+# headers: normal answers, errors, CORS preflights and picture files.
+app.add_middleware(SecurityHeadersMiddleware)
 
 app.include_router(auth.router)
 app.include_router(users.router)
@@ -88,6 +105,7 @@ app.include_router(orders.router)
 app.include_router(coupons.router)
 app.include_router(staff.router)
 app.include_router(admin.router)
+install_protected_docs(app)  # only does something in production with DOCS_USERNAME/PASSWORD
 
 # Serve uploaded menu pictures at /uploads/menu/<file>
 (config.UPLOAD_DIR / "menu").mkdir(parents=True, exist_ok=True)

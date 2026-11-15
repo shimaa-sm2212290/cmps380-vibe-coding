@@ -107,8 +107,14 @@ password_confirm_limiter = SlidingWindowLimiter(
     config.LOGIN_MAX_PER_EMAIL, config.LOGIN_WINDOW_SECONDS, "password-confirm"
 )
 
+# Wrong username/password for the protected API docs, per IP.
+docs_auth_limiter = SlidingWindowLimiter(
+    config.LOGIN_MAX_PER_IP, config.LOGIN_WINDOW_SECONDS, "docs-auth"
+)
+
 ALL_LIMITERS = (
     login_email_limiter, login_ip_limiter, register_ip_limiter, password_confirm_limiter,
+    docs_auth_limiter,
 )
 
 
