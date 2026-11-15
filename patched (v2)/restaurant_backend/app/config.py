@@ -52,6 +52,20 @@ def check_secret_key(secret_key: str | None = None) -> str:
         )
     return key
 
+# ---------- rate limiting (see app/ratelimit.py) ----------
+# Login: at most LOGIN_MAX_PER_EMAIL attempts for one email address and
+# LOGIN_MAX_PER_IP attempts from one IP address within LOGIN_WINDOW_SECONDS.
+# Register: at most REGISTER_MAX_PER_IP sign-ups from one IP per REGISTER_WINDOW_SECONDS.
+# Extra requests get 429 Too Many Requests with a Retry-After header.
+RATE_LIMIT_ENABLED = os.getenv("RATE_LIMIT_ENABLED", "true").strip().lower() in (
+    "1", "true", "yes", "on",
+)
+LOGIN_MAX_PER_EMAIL = int(os.getenv("LOGIN_MAX_PER_EMAIL", "5"))
+LOGIN_MAX_PER_IP = int(os.getenv("LOGIN_MAX_PER_IP", "20"))
+LOGIN_WINDOW_SECONDS = int(os.getenv("LOGIN_WINDOW_SECONDS", "60"))
+REGISTER_MAX_PER_IP = int(os.getenv("REGISTER_MAX_PER_IP", "5"))
+REGISTER_WINDOW_SECONDS = int(os.getenv("REGISTER_WINDOW_SECONDS", "600"))
+
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
 RESET_TOKEN_EXPIRE_MINUTES = int(os.getenv("RESET_TOKEN_EXPIRE_MINUTES", "30"))
 

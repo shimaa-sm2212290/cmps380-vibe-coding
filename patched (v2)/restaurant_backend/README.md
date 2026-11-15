@@ -134,6 +134,17 @@ The full list with parameters and request bodies is in [API.md](API.md). Summary
 | `PUBLIC_BASE_URL`            | address of the request     | Public address of the API, used in `image_url` (set it in production) |
 | `UPLOAD_DIR`                 | `./uploads`                | Where menu pictures are stored                            |
 | `REVIEWS_REQUIRE_PURCHASE`   | true                       | Only customers with a completed order can review an item  |
+| `RATE_LIMIT_ENABLED`         | true                       | Turn the login/register rate limits on or off             |
+| `LOGIN_MAX_PER_EMAIL`        | 5                          | Login attempts allowed for one email per window           |
+| `LOGIN_MAX_PER_IP`           | 20                         | Login attempts allowed from one IP per window (higher: people can share an IP) |
+| `LOGIN_WINDOW_SECONDS`       | 60                         | Login rate-limit window                                   |
+| `REGISTER_MAX_PER_IP`        | 5                          | Registrations allowed from one IP per window              |
+| `REGISTER_WINDOW_SECONDS`    | 600                        | Registration rate-limit window (10 minutes)               |
+
+Rate-limit counters are kept in memory: they reset when the server restarts and are counted
+separately by each worker if you run several (`--workers`). Behind a reverse proxy, start uvicorn
+with `--proxy-headers --forwarded-allow-ips="<proxy ip>"` so the limits see the real client IP
+instead of the proxy's.
 
 ## 6. Managing accounts
 
@@ -174,6 +185,7 @@ really type in the browser; both are allowed by default, on any port while devel
 | "Address already in use" | Same cause: use another port, or close the terminal that runs the old server. |
 | `401` on a request | The token is missing, expired (60 minutes), or the user logged out / reset the password since it was issued. Log in again and use the new token. |
 | `409` when registering | That email is already registered. |
+| `429 Too many attempts` on login or register | Rate limit (5 logins per email per minute, 20 per IP; 5 registrations per IP per 10 minutes). Wait the number of seconds in the message / `Retry-After` header. A successful login clears that email's counter. |
 | `409` when cancelling an order | A customer can only cancel while the order is `pending`. Once staff sets it to preparing, ready or completed it can't be cancelled any more. |
 | `403` on a review | By default the customer needs a completed order containing the item. |
 | `sqlite3.OperationalError: no such column` | `restaurant.db` is from an older version. Run `python upgrade_db.py`, or delete `restaurant.db` and run `python seed.py`. |

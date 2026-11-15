@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -7,6 +7,13 @@ from .. import config
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import User, UserRole
+from ..ratelimit import (
+    client_ip,
+    enforce,
+    login_email_limiter,
+    login_ip_limiter,
+    register_ip_limiter,
+)
 from ..schemas import (
     ForgotPasswordRequest,
     LoginRequest,
@@ -26,6 +33,8 @@ from ..security import (
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+_RATE_LIMITED = {429: {"description": "Too many attempts; see the Retry-After header"}}
+
 
 def _get_user_by_email(db: Session, email: str) -> User | None:
     return db.scalar(select(User).where(User.email == email.lower()))
@@ -44,8 +53,16 @@ def _revoke_all_tokens(db: Session, user: User) -> None:
     )
 
 
-@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(data: UserCreate, db: Session = Depends(get_db)):
+@router.post(
+    "/register",
+    response_model=TokenResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses=_RATE_LIMITED,
+)
+def register(data: UserCreate, request: Request, db: Session = Depends(get_db)):
+    # Checked first: every registration runs an expensive password hash.
+    enforce(register_ip_limiter, client_ip(request))
+
     if _get_user_by_email(db, data.email):
         raise HTTPException(status.HTTP_409_CONFLICT, "Email is already registered")
 
@@ -66,8 +83,15 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
     return TokenResponse(access_token=create_access_token(user), user=user)
 
 
-@router.post("/login", response_model=TokenResponse)
-def login(data: LoginRequest, db: Session = Depends(get_db)):
+@router.post("/login", response_model=TokenResponse, responses=_RATE_LIMITED)
+def login(data: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    # Checked BEFORE the password is verified, so blocked guesses cost nothing.
+    # Every attempt counts, whether or not the email exists, so the limit can't
+    # be used to find out which emails are registered.
+    email_key = data.email.strip().lower()
+    enforce(login_ip_limiter, client_ip(request))
+    enforce(login_email_limiter, email_key)
+
     user = _get_user_by_email(db, data.email)
     if user is None or not verify_password(data.password, user.password_hash):
         raise HTTPException(
@@ -77,6 +101,9 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
         )
     if not user.is_active:  # checked after the password, so it can't reveal accounts
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This account has been disabled")
+    # The right password was given: earlier typos shouldn't count against the
+    # user any more. (The per-IP counter is kept on purpose.)
+    login_email_limiter.reset(email_key)
     return TokenResponse(access_token=create_access_token(user), user=user)
 
 

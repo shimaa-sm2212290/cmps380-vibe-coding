@@ -53,7 +53,9 @@ class UserCreate(BaseModel):
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    password: str
+    # Upper bound so nobody can make the server hash megabytes of "password".
+    # Generous on purpose: it is far above the 128 allowed when registering.
+    password: str = Field(max_length=1024)
 
 
 class UserOut(BaseModel):
