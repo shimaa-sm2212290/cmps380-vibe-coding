@@ -95,3 +95,38 @@ Coupons: `WELCOME10`, `SAVE20`, `ONCE50` (valid), `EXPIRED15`, `PAUSED30` (shoul
 | `npm` is not recognized | Install Node.js, then close and reopen VS Code / the terminal. |
 | "Port 5173 is in use" | Vite uses the next free port (for example 5174). Use the address it prints. |
 | Blank page after a code change | Look at the terminal running `npm run dev` and the browser console (F12). |
+
+## Security headers (production)
+
+`npm run build` adds a **Content-Security-Policy** to the site. It lets the page load only its own
+scripts and styles, Google Fonts, and the backend (API calls and menu pictures). Injected scripts
+are blocked. The policy is defined in one place, `security-headers.js`, and built from
+`VITE_API_URL`, so **set `VITE_API_URL` to the real backend address before building**.
+
+| Where | What it contains |
+|---|---|
+| `dist/index.html` | `<meta http-equiv="Content-Security-Policy">` with every directive except `frame-ancestors` |
+| `npm run preview` | The full policy as real HTTP headers, plus `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff` |
+| `dist/_headers` | The same headers, picked up automatically by Netlify and Cloudflare Pages |
+
+`npm run dev` has no policy: Vite's hot reload needs inline scripts.
+
+**Clickjacking protection needs real headers.** Browsers ignore `frame-ancestors` and
+`X-Frame-Options` in a `<meta>` tag, so the web server must send them. On Netlify / Cloudflare Pages
+`dist/_headers` does it. For other servers, copy the three lines from `dist/_headers` after building,
+for example nginx:
+
+```nginx
+add_header Content-Security-Policy "<the value from dist/_headers>" always;
+add_header X-Frame-Options "DENY" always;
+add_header X-Content-Type-Options "nosniff" always;
+```
+
+As a backup for hosts that can't send headers, the app refuses to start inside a frame and shows a
+short message instead (`src/main.jsx`).
+
+If menu pictures come from another address than `VITE_API_URL` (a CDN, or a different
+`PUBLIC_BASE_URL` on the backend), add it to `VITE_CSP_IMG_ORIGINS` (see `.env.example`).
+If you add a new outside service (analytics, maps, another font host), add its address to
+`security-headers.js`, or the browser will block it; look for "Content Security Policy" errors in the
+browser console.

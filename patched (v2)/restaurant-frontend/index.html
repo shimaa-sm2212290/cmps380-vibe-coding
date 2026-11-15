@@ -2,6 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!--
+      In the PRODUCTION build (npm run build) a Content-Security-Policy <meta> tag is
+      added right after <meta charset>, from security-headers.js. It isn't written here
+      because the dev server needs inline scripts for hot reload. Clickjacking
+      protection (frame-ancestors 'none', X-Frame-Options) must be sent as HTTP
+      headers: browsers ignore both in a <meta> tag. See README "Security headers".
+    -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Savoria</title>
