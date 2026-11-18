@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..database import get_db
+from ..ids import IdPath, OffsetQuery, OptionalIdQuery
 from ..deps import require_admin
 from ..models import CartItem, Order, OrderStatus, Review, User, UserRole
 from ..pricing import CENT
@@ -59,7 +60,7 @@ def list_users(
     is_active: bool | None = Query(default=None, description="false = disabled accounts"),
     search: str | None = Query(default=None, max_length=100, description="Name or email"),
     limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    offset: OffsetQuery = 0,
     db: Session = Depends(get_db),
     _admin: User = Depends(require_admin),
 ):
@@ -81,7 +82,7 @@ def list_users(
 
 @router.get("/users/{user_id}", response_model=AdminUserOut)
 def get_user(
-    user_id: int,
+    user_id: IdPath,
     db: Session = Depends(get_db),
     _admin: User = Depends(require_admin),
 ):
@@ -90,7 +91,7 @@ def get_user(
 
 @router.patch("/users/{user_id}", response_model=AdminUserOut)
 def update_user(
-    user_id: int,
+    user_id: IdPath,
     data: AdminUserUpdate,
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
@@ -122,7 +123,7 @@ def update_user(
 
 @router.patch("/users/{user_id}/role", response_model=AdminUserOut)
 def change_role(
-    user_id: int,
+    user_id: IdPath,
     data: RoleUpdate,
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
@@ -137,7 +138,7 @@ def change_role(
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(
-    user_id: int,
+    user_id: IdPath,
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
 ):
@@ -163,7 +164,7 @@ def delete_user(
 @router.get("/orders", response_model=list[StaffOrderOut])
 def list_all_orders(
     order_status: OrderStatus | None = Query(default=None, alias="status"),
-    user_id: int | None = Query(default=None, description="Only this customer's orders"),
+    user_id: OptionalIdQuery = None,  # only this customer's orders
     date_from: date | None = Query(default=None, description="YYYY-MM-DD, inclusive"),
     date_to: date | None = Query(default=None, description="YYYY-MM-DD, inclusive"),
     utc_offset_minutes: int = Query(
@@ -171,7 +172,7 @@ def list_all_orders(
     ),
     sort: Literal["newest", "oldest"] = "newest",
     limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    offset: OffsetQuery = 0,
     db: Session = Depends(get_db),
     _admin: User = Depends(require_admin),
 ):

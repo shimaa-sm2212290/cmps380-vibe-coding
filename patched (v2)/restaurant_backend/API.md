@@ -112,6 +112,7 @@ Send the token as `Authorization: Bearer <token>`. List endpoints that take `lim
 - **Admin self-protection:** an admin can't disable, delete or change the role of their own account (400).
 - **Own-data endpoints:** for other people's carts, orders and cart lines, the API returns `404` rather than `403`, so IDs can't be probed.
 - **Disabled accounts:** they get `401` on every logged-in endpoint, and login returns `403`.
+- **IDs and numbers:** every ID (in the URL, the query string or a body, e.g. `menu_item_id`) must be a whole number from 1 to 9223372036854775807 (the largest number SQLite can store), and `offset` from 0 to that same maximum. Anything else (too large, 0, negative, not a number) gets `422`; a valid ID that doesn't exist gets `404`.
 - **Coupon errors:** `GET /cart?coupon_code=...` and `POST /orders` answer every unusable code (unknown, inactive, expired, used up) with the same `400 Invalid or unavailable coupon code`, so codes can't be discovered by trying them. Admins see a coupon's real state in `GET /coupons`.
 - **Security headers:** every response carries `X-Content-Type-Options: nosniff`.
 - **API docs:** `/docs`, `/redoc` and `/openapi.json` are open in development. With `ENVIRONMENT=production` they return `404`, or ask for `DOCS_USERNAME` / `DOCS_PASSWORD` (HTTP Basic) when those are set.

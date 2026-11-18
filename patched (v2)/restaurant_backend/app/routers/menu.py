@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from .. import config
 from ..database import get_db
+from ..ids import IdPath, OffsetQuery
 from ..deps import require_admin
 from ..models import MenuCategory, MenuItem, OrderItem, Review, User
 from ..schemas import (
@@ -60,7 +61,7 @@ def list_menu_items(
     search: str | None = Query(default=None, max_length=100, description="Search in item name"),
     available: bool | None = Query(default=None, description="Only available / unavailable items"),
     limit: int = Query(default=100, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    offset: OffsetQuery = 0,
     db: Session = Depends(get_db),
 ):
     # Average rating and number of reviews per item, joined onto the menu
@@ -109,7 +110,7 @@ def list_menu_items(
 
 
 @router.get("/{item_id}", response_model=MenuItemDetailOut)
-def get_menu_item(item_id: int, db: Session = Depends(get_db)):
+def get_menu_item(item_id: IdPath, db: Session = Depends(get_db)):
     """Item details with its rating summary and the newest reviews.
 
     All reviews (paged) are available at GET /menu/{item_id}/reviews.
@@ -159,7 +160,7 @@ def create_menu_item(
 
 @router.patch("/{item_id}", response_model=MenuItemOut)
 def update_menu_item(
-    item_id: int,
+    item_id: IdPath,
     data: MenuItemUpdate,
     db: Session = Depends(get_db),
     _admin: User = Depends(require_admin),
@@ -175,7 +176,7 @@ def update_menu_item(
 
 @router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_menu_item(
-    item_id: int,
+    item_id: IdPath,
     db: Session = Depends(get_db),
     _admin: User = Depends(require_admin),
 ):
@@ -200,7 +201,7 @@ def delete_menu_item(
 
 @router.post("/{item_id}/image", response_model=MenuItemOut)
 def upload_menu_item_image(
-    item_id: int,
+    item_id: IdPath,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     _admin: User = Depends(require_admin),
@@ -240,7 +241,7 @@ def upload_menu_item_image(
 
 @router.delete("/{item_id}/image", response_model=MenuItemOut)
 def remove_menu_item_image(
-    item_id: int,
+    item_id: IdPath,
     db: Session = Depends(get_db),
     _admin: User = Depends(require_admin),
 ):

@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..ids import IdPath
 from ..deps import require_admin
 from ..models import Coupon, User
 from ..schemas import CouponCreate, CouponOut, CouponUpdate
@@ -41,7 +42,7 @@ def list_coupons(
 
 @router.get("/{coupon_id}", response_model=CouponOut)
 def get_coupon(
-    coupon_id: int,
+    coupon_id: IdPath,
     db: Session = Depends(get_db),
     _admin: User = Depends(require_admin),
 ):
@@ -53,7 +54,7 @@ def get_coupon(
 
 @router.patch("/{coupon_id}", response_model=CouponOut)
 def update_coupon(
-    coupon_id: int,
+    coupon_id: IdPath,
     data: CouponUpdate,
     db: Session = Depends(get_db),
     _admin: User = Depends(require_admin),
@@ -71,7 +72,7 @@ def update_coupon(
 
 @router.delete("/{coupon_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_coupon(
-    coupon_id: int,
+    coupon_id: IdPath,
     db: Session = Depends(get_db),
     _admin: User = Depends(require_admin),
 ):

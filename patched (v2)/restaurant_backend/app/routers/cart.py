@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from .. import config
 from ..database import get_db
+from ..ids import IdPath
 from ..deps import get_current_user
 from ..models import CartItem, MenuItem, User
 from ..pricing import ZERO, calculate_discount, get_valid_coupon
@@ -126,7 +127,7 @@ def add_to_cart(
 
 @router.patch("/items/{cart_item_id}", response_model=CartOut)
 def update_cart_item(
-    cart_item_id: int,
+    cart_item_id: IdPath,
     data: CartItemUpdate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -140,7 +141,7 @@ def update_cart_item(
 
 @router.delete("/items/{cart_item_id}", response_model=CartOut)
 def remove_cart_item(
-    cart_item_id: int,
+    cart_item_id: IdPath,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):

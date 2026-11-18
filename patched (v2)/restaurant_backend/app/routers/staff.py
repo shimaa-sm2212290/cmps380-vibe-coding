@@ -5,6 +5,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..database import get_db
+from ..ids import IdPath, OffsetQuery
 from ..deps import require_staff
 from ..models import Order, OrderStatus, User
 from ..schemas import OrderStatusUpdate, StaffOrderOut
@@ -35,7 +36,7 @@ def list_orders(
         default="newest", description="Use 'oldest' for a first-come-first-served queue"
     ),
     limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    offset: OffsetQuery = 0,
     db: Session = Depends(get_db),
     _staff: User = Depends(require_staff),
 ):
@@ -52,7 +53,7 @@ def list_orders(
 
 @router.get("/{order_id}", response_model=StaffOrderOut)
 def get_order(
-    order_id: int,
+    order_id: IdPath,
     db: Session = Depends(get_db),
     _staff: User = Depends(require_staff),
 ):
@@ -61,7 +62,7 @@ def get_order(
 
 @router.patch("/{order_id}/status", response_model=StaffOrderOut)
 def update_order_status(
-    order_id: int,
+    order_id: IdPath,
     data: OrderStatusUpdate,
     db: Session = Depends(get_db),
     _staff: User = Depends(require_staff),

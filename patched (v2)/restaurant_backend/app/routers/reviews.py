@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from .. import config
 from ..database import get_db
+from ..ids import IdPath, OffsetQuery
 from ..deps import get_current_user
 from ..models import MenuItem, Order, OrderItem, OrderStatus, Review, User, UserRole, utcnow
 from ..schemas import ReviewCreate, ReviewOut, ReviewUpdate
@@ -39,9 +40,9 @@ def _has_received_item(db: Session, user: User, item_id: int) -> bool:
 # ---------- endpoints ----------
 @router.get("/menu/{item_id}/reviews", response_model=list[ReviewOut])
 def list_item_reviews(
-    item_id: int,
+    item_id: IdPath,
     limit: int = Query(default=20, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
+    offset: OffsetQuery = 0,
     db: Session = Depends(get_db),
 ):
     """All reviews of a menu item, newest first (public)."""
@@ -62,7 +63,7 @@ def list_item_reviews(
     "/menu/{item_id}/reviews", response_model=ReviewOut, status_code=status.HTTP_201_CREATED
 )
 def create_review(
-    item_id: int,
+    item_id: IdPath,
     data: ReviewCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -105,7 +106,7 @@ def create_review(
 
 @router.patch("/reviews/{review_id}", response_model=ReviewOut)
 def update_review(
-    review_id: int,
+    review_id: IdPath,
     data: ReviewUpdate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -126,7 +127,7 @@ def update_review(
 
 @router.delete("/reviews/{review_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_review(
-    review_id: int,
+    review_id: IdPath,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):

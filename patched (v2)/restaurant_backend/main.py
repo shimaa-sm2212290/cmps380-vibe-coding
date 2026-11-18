@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.requests import Request
@@ -106,6 +107,16 @@ app.include_router(coupons.router)
 app.include_router(staff.router)
 app.include_router(admin.router)
 install_protected_docs(app)  # only does something in production with DOCS_USERNAME/PASSWORD
+
+
+# Backup for app/ids.py: every ID and offset is already range-checked (422), but
+# if a number too large for SQLite ever reaches the database through a new
+# endpoint, answer 422 instead of crashing with a 500.
+@app.exception_handler(OverflowError)
+async def number_too_large(request: Request, exc: OverflowError) -> JSONResponse:
+    print(f"OverflowError on {request.method} {request.url.path}: {exc} "
+          "(add a range check, see app/ids.py)", flush=True)
+    return JSONResponse(status_code=422, content={"detail": "A number in the request is too large"})
 
 # Serve uploaded menu pictures at /uploads/menu/<file>
 (config.UPLOAD_DIR / "menu").mkdir(parents=True, exist_ok=True)

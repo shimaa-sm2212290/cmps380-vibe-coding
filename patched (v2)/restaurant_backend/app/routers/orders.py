@@ -3,6 +3,7 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..database import get_db
+from ..ids import IdPath, OffsetQuery
 from ..deps import get_current_user
 from ..models import CartItem, Coupon, Order, OrderItem, OrderStatus, User
 from ..pricing import ZERO, calculate_discount, get_valid_coupon, invalid_coupon_error
@@ -110,7 +111,7 @@ def place_order(
 @router.get("", response_model=list[OrderOut])
 def order_history(
     limit: int = Query(default=20, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
+    offset: OffsetQuery = 0,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -128,7 +129,7 @@ def order_history(
 
 @router.get("/{order_id}", response_model=OrderOut)
 def get_order(
-    order_id: int,
+    order_id: IdPath,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -137,7 +138,7 @@ def get_order(
 
 @router.get("/{order_id}/status", response_model=OrderStatusOut)
 def get_order_status(
-    order_id: int,
+    order_id: IdPath,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -147,7 +148,7 @@ def get_order_status(
 
 @router.post("/{order_id}/cancel", response_model=OrderOut)
 def cancel_order(
-    order_id: int,
+    order_id: IdPath,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):

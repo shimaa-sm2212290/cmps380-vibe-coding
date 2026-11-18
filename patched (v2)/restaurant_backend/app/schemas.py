@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from . import config
+from .ids import DB_INT_MAX, DbId
 from .models import MenuCategory, OrderStatus, PaymentMethod, UserRole, as_utc
 from .urls import absolute_url
 
@@ -195,7 +196,7 @@ def _clean_notes(v: str | None) -> str | None:
 
 
 class CartItemCreate(BaseModel):
-    menu_item_id: int
+    menu_item_id: DbId
     quantity: int = Field(default=1, ge=1, le=config.MAX_ITEM_QUANTITY)
     customization_notes: str | None = Field(default=None, max_length=500)
 
@@ -261,7 +262,7 @@ class CouponCreate(BaseModel):
     percent_off: int = Field(ge=1, le=100)
     active: bool = True
     expires_at: datetime | None = None
-    max_uses: int | None = Field(default=None, ge=1)
+    max_uses: int | None = Field(default=None, ge=1, le=DB_INT_MAX)
 
     _to_utc = field_validator("expires_at")(_coupon_expiry_to_utc)
 
@@ -277,7 +278,7 @@ class CouponUpdate(BaseModel):
     percent_off: int | None = Field(default=None, ge=1, le=100)
     active: bool | None = None
     expires_at: datetime | None = None
-    max_uses: int | None = Field(default=None, ge=1)
+    max_uses: int | None = Field(default=None, ge=1, le=DB_INT_MAX)
 
     _to_utc = field_validator("expires_at")(_coupon_expiry_to_utc)
 
