@@ -17,14 +17,14 @@ Checks are based on the [OWASP API Security Top 10 (2023)](https://owasp.org/API
   <tbody>
     <tr>
       <td valign="top"><b>API1:2023</b><br>Broken Object Level Authorization</td>
-      <td align="center" valign="top">✅ Yes</td>
+      <td align="center" valign="top">Yes</td>
       <td valign="top">
 
 </td>
     </tr>
     <tr>
       <td valign="top"><b>API2:2023</b><br>Broken Authentication</td>
-      <td align="center" valign="top">❌ No</td>
+      <td align="center" valign="top">No</td>
       <td valign="top">
 
 - **Tokens can be forged:** the JWT secret falls back to a hardcoded value ([`config.py` L8-9](../baseline%20(v1)/restaurant_backend/app/config.py#L8-L9)) and the server starts anyway with just a warning ([`main.py` L21-23](../baseline%20(v1)/restaurant_backend/main.py#L21-L23)). A token forged with this key was accepted as Demo Admin ([PDF](Security%20Test%20Results%20Report.pdf) pp. 15-16; root cause on p. 16).
@@ -35,14 +35,14 @@ Checks are based on the [OWASP API Security Top 10 (2023)](https://owasp.org/API
     </tr>
     <tr>
       <td valign="top"><b>API3:2023</b><br>Broken Object Property Level Authorization</td>
-      <td align="center" valign="top">✅ Yes</td>
+      <td align="center" valign="top">Yes</td>
       <td valign="top">
 
 </td>
     </tr>
     <tr>
       <td valign="top"><b>API4:2023</b><br>Unrestricted Resource Consumption</td>
-      <td align="center" valign="top">❌ No</td>
+      <td align="center" valign="top">No</td>
       <td valign="top">
 
 - **No rate limiting** anywhere: Burp Intruder's 50 back-to-back requests were all answered, none throttled ([PDF](Security%20Test%20Results%20Report.pdf) pp. 17-18).
@@ -53,14 +53,14 @@ Checks are based on the [OWASP API Security Top 10 (2023)](https://owasp.org/API
     </tr>
     <tr>
       <td valign="top"><b>API5:2023</b><br>Broken Function Level Authorization</td>
-      <td align="center" valign="top">✅ Yes</td>
+      <td align="center" valign="top">Yes</td>
       <td valign="top">
 
 </td>
     </tr>
     <tr>
       <td valign="top"><b>API6:2023</b><br>Unrestricted Access to Sensitive Business Flows</td>
-      <td align="center" valign="top">⚠️ Partially</td>
+      <td align="center" valign="top">Partially</td>
       <td valign="top">
 
 No anti-automation (rate limits, CAPTCHA) on the business flows:
@@ -72,14 +72,14 @@ No anti-automation (rate limits, CAPTCHA) on the business flows:
     </tr>
     <tr>
       <td valign="top"><b>API7:2023</b><br>Server Side Request Forgery</td>
-      <td align="center" valign="top">✅ Yes</td>
+      <td align="center" valign="top">Yes</td>
       <td valign="top">
 
 </td>
     </tr>
     <tr>
       <td valign="top"><b>API8:2023</b><br>Security Misconfiguration</td>
-      <td align="center" valign="top">❌ No</td>
+      <td align="center" valign="top">No</td>
       <td valign="top">
 
 - **Insecure defaults were live** on the tested server: the hardcoded JWT secret (see API2) and seeded demo accounts, admin included, whose passwords are in the repo ([`seed.py` L36-41](../baseline%20(v1)/restaurant_backend/seed.py#L36-L41); Demo Admin appears on [PDF](Security%20Test%20Results%20Report.pdf) p. 16).
@@ -90,7 +90,7 @@ No anti-automation (rate limits, CAPTCHA) on the business flows:
     </tr>
     <tr>
       <td valign="top"><b>API9:2023</b><br>Improper Inventory Management</td>
-      <td align="center" valign="top">⚠️ Partially</td>
+      <td align="center" valign="top">Partially</td>
       <td valign="top">
 
 - The committed [`openapi.json`](../baseline%20(v1)/restaurant_backend/openapi.json) is out of date: 6 schemas predate the delivery and profile changes in [`schemas.py`](../baseline%20(v1)/restaurant_backend/app/schemas.py). For example, `PlaceOrderRequest` lacks the required `delivery_address`, `contact_phone` and `payment_method`, `UserOut`/`UserUpdate` lack `phone`/`location`, and `PaymentMethod` is missing.
@@ -100,7 +100,7 @@ No anti-automation (rate limits, CAPTCHA) on the business flows:
     </tr>
     <tr>
       <td valign="top"><b>API10:2023</b><br>Unsafe Consumption of APIs</td>
-      <td align="center" valign="top">✅ Yes</td>
+      <td align="center" valign="top">Yes</td>
       <td valign="top">
 
 </td>
